@@ -2,19 +2,28 @@ import { getEnvApiKey } from "@earendil-works/pi-ai/compat";
 import type { ModelUsageLookup, SecretStore } from "@rakazo/adapter-kit";
 import {
   assertHeaderSafeApiKey,
+  ConnectionSetupError,
   canonicalPiProviderId,
+  MODEL_KEY_REJECTED_ERROR,
   OPENAI_COMPATIBLE_PROVIDER_ID,
   usableModelId,
 } from "@rakazo/contracts";
+import { deadlineSignal } from "@rakazo/core";
+import { bestEffort } from "@rakazo/logging";
 import { modelCreditOfferings } from "../model-credits/offerings.js";
 import { LOCAL_PROVIDER_ID, localModelIds } from "../runtime/pi/models/pi-local-provider-id.js";
 import type { PiCatalogEntry } from "../runtime/pi/models/pi-models.js";
 import { hiddenCatalogModel, listPiCatalog } from "../runtime/pi/models/pi-models.js";
-import { prepareOpenAiCompatibleConnect } from "../runtime/pi/models/pi-openai-compatible-provider.js";
+import {
+  createOpenAiCompatibleFetch,
+  prepareOpenAiCompatibleConnect,
+} from "../runtime/pi/models/pi-openai-compatible-provider.js";
+import { DEPLOYMENT_GATEWAY_PROVIDER, deploymentGateway } from "./endpoints/deployment-gateway.js";
 import { readModelCredential } from "./model-credential-read.js";
-
 import { modelProviderDefinition, modelProviders } from "./model-provider-registry.js";
-import { parseModelSecret } from "./model-secret.js";
+import { parseModelSecret, serializeModelSecret } from "./model-secret.js";
+
+export { DEPLOYMENT_GATEWAY_PROVIDER, deploymentGateway };
 
 export const DEFAULT_OPENROUTER_MODEL_ID = modelProviders.openrouter.deployment.defaultModel;
 
@@ -150,17 +159,68 @@ export function matchingAdminDeploymentModel(
     : null;
 }
 
+/** A read-only check: saving the shared gateway key never generates a completion. */
+export async function verifyDeploymentGatewayKey(
+  apiKey: string,
+  fetchImpl?: typeof fetch,
+  signal?: AbortSignal,
+): Promise<void> {
+  const gateway = deploymentGateway();
+  if (!gateway) throw new ConnectionSetupError("The deployment gateway is not configured.");
+  assertHeaderSafeApiKey(apiKey);
+  const guardedFetch = createOpenAiCompatibleFetch(fetchImpl, undefined, { allowPublic: true });
+  let response: Response;
+  try {
+    response = await guardedFetch(`${gateway.baseUrl}/models`, {
+      headers: { Authorization: `Bearer ${apiKey}`, Accept: "application/json" },
+      signal: deadlineSignal(10_000, signal),
+    });
+  } catch {
+    signal?.throwIfAborted();
+    throw new ConnectionSetupError("Could not reach the configured gateway.");
+  }
+  await bestEffort("discard gateway key check body", response.body?.cancel());
+  signal?.throwIfAborted();
+  if (response.status === 401 || response.status === 403)
+    throw new ConnectionSetupError(MODEL_KEY_REJECTED_ERROR);
+  if (!response.ok)
+    throw new ConnectionSetupError(`The gateway model list returned HTTP ${response.status}.`);
+}
+
 export async function loadAdminDeploymentConnection(
   secretStore: Pick<SecretStore, "load">,
   cipher: string,
+  provider: string,
 ): Promise<{ apiKey?: string; baseUrl?: string }> {
   const secret = parseModelSecret(
     await readModelCredential(secretStore, cipher, DEPLOYMENT_MODEL_RECORD, "deployment"),
   );
-  if (secret.kind === "openai_compatible")
+  if (provider === DEPLOYMENT_GATEWAY_PROVIDER) {
+    const gateway = deploymentGateway();
+    if (
+      gateway &&
+      secret.kind === "openai_compatible" &&
+      secret.baseUrl === gateway.baseUrl &&
+      secret.apiKey
+    )
+      return { apiKey: secret.apiKey };
+    throw new ConnectionSetupError(
+      "The gateway URL changed. Save its API key again in Administration.",
+    );
+  }
+  if (provider === OPENAI_COMPATIBLE_PROVIDER_ID && secret.kind === "openai_compatible")
     return { baseUrl: secret.baseUrl, apiKey: secret.apiKey };
   if (secret.kind !== "api_key") throw new Error("Invalid deployment model credential");
   return { apiKey: secret.key };
+}
+
+export function deploymentModelSecret(provider: string, apiKey: string): string {
+  if (provider === DEPLOYMENT_GATEWAY_PROVIDER) {
+    const gateway = deploymentGateway();
+    if (!gateway) throw new ConnectionSetupError("The deployment gateway is not configured.");
+    return serializeModelSecret({ kind: "openai_compatible", baseUrl: gateway.baseUrl, apiKey });
+  }
+  return JSON.stringify({ kind: "api_key", key: apiKey });
 }
 
 type DeploymentProvider = {
