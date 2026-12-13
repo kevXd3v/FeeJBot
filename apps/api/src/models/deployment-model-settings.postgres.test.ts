@@ -59,6 +59,7 @@ it.skipIf(!databaseUrl)(
         loadAdminDeploymentModelKey(
           secrets,
           matchingAdminDeploymentModel(row, "anthropic", "claude-sonnet-5")!.cipher,
+          "anthropic",
         ),
       ).resolves.toBe("fake-admin-key");
       expect(await getDeploymentModelSettings(deps, admin)).toMatchObject({

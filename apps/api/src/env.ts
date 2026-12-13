@@ -10,6 +10,7 @@ import {
   absoluteHttpOrigin,
   apnsVoipConfig,
   autoReviewMinConfidence,
+  deploymentGateway,
   deploymentLabsFromEnv,
   inboundOrigin,
   liveModelCatalogEnabled,
@@ -333,6 +334,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
   const webOrigin = webOriginFromEnv(source);
   const sandboxProvider = resolveSandboxProvider(source);
   const cloudAgentProvider = resolveCloudAgentProvider(source);
+  deploymentGateway(source);
   const deploymentModel = resolveDeploymentModel(source);
   let sandboxOptions: SandboxProviderOptions | undefined;
   return {

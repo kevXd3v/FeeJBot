@@ -1,7 +1,9 @@
 import { MISSING_MODEL_RUN_ERROR } from "@rakazo/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { deploymentModelSecret } from "../../models/deployment-model.js";
+import { PiAgentRuntime } from "../../runtime/pi/pi-runtime.js";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
-import { resolveConnectedModelKey, resolveModelKey } from "./run-model.js";
+import { resolveConnectedModelKey, resolvedModelRunFields, resolveModelKey } from "./run-model.js";
 
 const scope = { userId: "member-example", spaceId: "space-example" };
 const saved = {
@@ -29,6 +31,65 @@ function setup(billingEnabled: boolean) {
 afterEach(() => vi.unstubAllEnvs());
 
 describe("the model an admin set for everyone", () => {
+  it("streams a member's turn through the configured gateway with the saved key", async () => {
+    const model = { provider: "deployment-gateway", id: "auto" };
+    const baseUrl = "https://gateway.example.com/v1";
+    vi.stubEnv(
+      "RAKAZO_DEPLOYMENT_GATEWAY",
+      JSON.stringify({ name: "Test gateway", baseUrl, modelId: model.id }),
+    );
+    const { deps, load } = setup(false);
+    load.mockResolvedValueOnce(deploymentModelSecret(model.provider, "fake-gateway-key"));
+    const resolved = await resolveModelKey(
+      deps,
+      scope.userId,
+      scope.spaceId,
+      null,
+      model.provider,
+      model.id,
+      undefined,
+      {
+        adminSettings: {
+          ...saved,
+          deploymentModelProvider: model.provider,
+          deploymentModelId: model.id,
+        },
+      },
+    );
+    expect(resolved.redact).toContain("fake-gateway-key");
+    const chunk = {
+      id: "fixture",
+      choices: [
+        { index: 0, delta: { role: "assistant", content: "Hello." }, finish_reason: "stop" },
+      ],
+    };
+    const modelFetch = vi.fn<typeof globalThis.fetch>(
+      async () =>
+        new Response(`data: ${JSON.stringify(chunk)}\n\ndata: [DONE]\n\n`, {
+          headers: { "content-type": "text/event-stream" },
+        }),
+    );
+    const runtime = new PiAgentRuntime({ modelFetch });
+    let reply = "";
+    for await (const event of runtime.run({
+      botId: "bot",
+      threadId: "thread",
+      runId: "shared-gateway-turn",
+      prompt: "Hi",
+      instructions: "Answer briefly.",
+      history: [],
+      tools: [],
+      model: { ...model, ...resolvedModelRunFields(resolved) },
+    })) {
+      if (event.type === "text") reply += event.text;
+    }
+    expect(reply).toBe("Hello.");
+    expect(modelFetch).toHaveBeenCalledOnce();
+    const [url, request] = modelFetch.mock.calls[0]!;
+    expect(String(url)).toBe(`${baseUrl}/chat/completions`);
+    expect(new Headers(request?.headers).get("authorization")).toBe("Bearer fake-gateway-key");
+  });
+
   it("runs on the admin's key and redacts it", async () => {
     const { deps } = setup(false);
     vi.mocked(deps.prisma.deploymentSettings.findUnique).mockResolvedValue(null);

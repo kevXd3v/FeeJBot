@@ -342,7 +342,7 @@ export class ModelTeamChatEngagementJudge implements TeamChatEngagementJudge {
       const apiKey =
         material?.apiKey ??
         (admin
-          ? await loadAdminDeploymentModelKey(this.deps.secrets, admin.cipher)
+          ? await loadAdminDeploymentModelKey(this.deps.secrets, admin.cipher, admin.provider)
           : provider === this.deps.deploymentProvider
             ? this.deps.deploymentModelKey
             : undefined);
