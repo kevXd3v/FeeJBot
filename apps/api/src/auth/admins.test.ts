@@ -2,7 +2,7 @@ import type { PrismaClient } from "@rakazo/db";
 import { describe, expect, it } from "vitest";
 import type { AdminContext } from "../cli/admin/admin-command.js";
 import { parseAdminArgs } from "../cli/admin/commands.js";
-import { hasServerAdmin, isAdmin, serverAdminSetup } from "./admins.js";
+import { canManageAccounts, hasServerAdmin, isAdmin, serverAdminSetup } from "./admins.js";
 
 describe("isAdmin", () => {
   const users = [
@@ -80,4 +80,27 @@ it("lets only the operator grant and revoke verified server access independently
   expect(account.canManageMessaging).toBe(true);
   context.env.adminEmails = [account.email];
   await expect(change("revoke")).resolves.toMatchObject({ json: { admin: true, granted: false } });
+});
+
+it("requires both operator lists for the account directory, even with a server grant", () => {
+  const account = {
+    email: "Operator@example.com",
+    emailVerified: true,
+    deactivatedAt: null,
+    accountTeardownStarted: false,
+    serverAdmin: true,
+  };
+  const env = {
+    adminEmails: ["operator@example.com"],
+    accountAdminEmails: ["operator@example.com"],
+  };
+  expect(canManageAccounts(env, account)).toBe(true);
+  expect(canManageAccounts(env, { ...account, serverAdmin: false })).toBe(true);
+  expect(canManageAccounts({ ...env, accountAdminEmails: [] }, account)).toBe(false);
+  expect(canManageAccounts({ ...env, adminEmails: [] }, account)).toBe(false);
+  expect(canManageAccounts({}, account)).toBe(false);
+  expect(canManageAccounts(env, null)).toBe(false);
+  expect(canManageAccounts(env, { ...account, emailVerified: false })).toBe(false);
+  expect(canManageAccounts(env, { ...account, deactivatedAt: new Date() })).toBe(false);
+  expect(canManageAccounts(env, { ...account, accountTeardownStarted: true })).toBe(false);
 });
