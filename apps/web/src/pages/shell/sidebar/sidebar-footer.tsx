@@ -37,6 +37,7 @@ import {
   ScrollText,
   Server,
   Settings,
+  ShieldCheck,
   Smartphone,
   SquareKanban,
   Table2,
@@ -67,6 +68,7 @@ type Props = {
   onArtifacts: () => void;
   onSharedPages?: () => void;
   onSettings: () => void;
+  onAdministration?: () => void;
   /** How much of the member's allowance is used; the Usage row shows only with one. */
   usage?: string | null;
   onUsage?: () => void;
@@ -118,6 +120,7 @@ export function SidebarFooter({
   onArtifacts,
   onSharedPages,
   onSettings,
+  onAdministration,
   usage,
   onUsage,
   onInvite,
@@ -245,6 +248,17 @@ export function SidebarFooter({
               <Settings className="text-muted-foreground" strokeWidth={1.75} />
               <Trans>Settings</Trans>
             </Button>
+            {onAdministration ? (
+              <Button
+                variant="ghost"
+                size="lg"
+                className="w-full justify-start gap-2.5 font-normal"
+                onClick={onAdministration}
+              >
+                <ShieldCheck className="text-muted-foreground" strokeWidth={1.75} />
+                <Trans>Administration</Trans>
+              </Button>
+            ) : null}
             <Button
               variant="ghost"
               size="lg"

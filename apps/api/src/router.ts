@@ -57,6 +57,7 @@ import { computerProviderRegistry, computerSignInClient } from "@rakazo/adapters
 import type { Auth } from "@rakazo/auth";
 import type { LabFeature, ModelCredential, NavLink } from "@rakazo/contracts";
 import type { BoardEvents, PrismaClient, ThreadEvents } from "@rakazo/db";
+import type { AccountAdministration } from "./account/account-administration.js";
 import type { BillingService } from "./billing/billing.js";
 import type { CreditCode } from "./billing/credit-codes.js";
 import { apiKeysRoutes } from "./bot-access/api-key-routes.js";
@@ -130,6 +131,7 @@ export interface RouterDeps {
   boardEvents: BoardEvents;
   ticketChanges: TicketChangeNotifier;
   auth: Auth;
+  accountAdministration?: AccountAdministration;
   jobs: JobPublisher;
   pageRevisions?: Pick<ReturnType<typeof createPageRevisions>, "start" | "recipient">;
   sandbox: SandboxProvider;
@@ -212,6 +214,8 @@ export interface RouterDeps {
     navLinks?: NavLink[];
     adminEmails?: string[];
     accountAdminEmails?: string[];
+    passwordAuth?: boolean;
+    directoryProvisioning?: boolean;
     creditCodes?: Map<string, CreditCode>;
     /** Labs features this deployment turns on for every account. */
     deploymentLabs?: LabFeature[];
@@ -220,6 +224,7 @@ export interface RouterDeps {
     desktopPushEnabled?: boolean;
     phoneCallRingSeconds?: number;
     maxUploadSizeBytes?: number;
+    adminBotExportMaxFileBytes?: number;
     maxAttachmentsPerMessage?: number;
     maxApiKeysPerAccount?: number;
     apiKeyRequestsPerMinute?: number;
@@ -314,8 +319,11 @@ export function routerEnv(env: AppEnv): RouterDeps["env"] {
     navLinks: env.navLinks,
     adminEmails: env.adminEmails,
     accountAdminEmails: env.accountAdminEmails,
+    passwordAuth: env.passwordAuth,
+    directoryProvisioning: Boolean(env.scimBearerToken),
     creditCodes: env.creditCodes,
     maxUploadSizeBytes: env.maxUploadSizeBytes,
+    adminBotExportMaxFileBytes: env.adminBotExportMaxFileBytes,
     maxAttachmentsPerMessage: env.maxAttachmentsPerMessage,
     maxApiKeysPerAccount: env.maxApiKeysPerAccount,
     apiKeyRequestsPerMinute: env.apiKeyRequestsPerMinute,

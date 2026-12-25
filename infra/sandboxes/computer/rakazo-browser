@@ -52,6 +52,11 @@ BIN="${BIN:-$SNAP_BIN}"
 optional="/var/tmp/rakazo-browser-${UID:-$(/usr/bin/id -u)}"
 if [ -O "$optional" ] && [ ! -L "$optional" ] && [ -x "$optional/active/chromium" ]; then
   BIN="$optional/active/chromium"
+# Debian's Chromium launcher sources /etc/chromium.d files before exec. A
+# persisted image can leave one unreadable, so use the real binary directly
+# when it is available and avoid making browser startup depend on that file.
+if [ "$BIN" = /usr/bin/chromium ] && [ -x /usr/lib/chromium/chromium ]; then
+  BIN=/usr/lib/chromium/chromium
 fi
 if [ -z "$BIN" ]; then
   echo "no browser found: install chromium, google-chrome or brave-browser" >&2

@@ -1,8 +1,19 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { AdminUser } from "@rakazo/contracts";
-import { Badge, Button, buttonVariants, Field, FieldLabel, Input } from "@rakazo/ui-web";
+import {
+  Badge,
+  Button,
+  buttonVariants,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  Field,
+  FieldLabel,
+  Input,
+} from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, Ellipsis, Plus } from "lucide-react";
 import { useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { ErrorNotice } from "../../components/ErrorNotice";
@@ -11,6 +22,8 @@ import { WindowChrome } from "../../components/WindowChrome";
 import { useSpaceQueries } from "../../lib/query/query";
 import { SpaceRpcProvider } from "../../lib/query/space-rpc";
 import { errorDetails } from "../../lib/query/user-error";
+import type { UserOperation } from "./admin-user-operation";
+import { AdminUserOperationDialog } from "./admin-user-operation";
 
 export function AdminUsersPage() {
   return (
@@ -63,12 +76,10 @@ function AdminUsersPanel() {
   const [draft, setDraft] = useState("");
   const [search, setSearch] = useState("");
   const [cursors, setCursors] = useState<string[]>([]);
-  const [status, setStatus] = useState<"all" | "active" | "deactivated">("all");
+  const [operation, setOperation] = useState<UserOperation | null>(null);
   const users = useQuery(
     queries.adminUsers.list.queryOptions({
-      input: { search, status, after: cursors.at(-1) },
-      retry: false,
-      gcTime: 0,
+      input: { search, status: "all", after: cursors.at(-1) },
       refetchOnWindowFocus: true,
     }),
   );
@@ -78,7 +89,7 @@ function AdminUsersPanel() {
     <>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <form
-          className="flex flex-wrap items-end gap-2"
+          className="flex items-end gap-2"
           onSubmit={(event) => {
             event.preventDefault();
             setCursors([]);
@@ -101,22 +112,12 @@ function AdminUsersPanel() {
             <Trans>Search</Trans>
           </Button>
         </form>
-        <select
-          className="rounded-md border bg-background p-2 text-sm"
-          aria-label={t`Account status`}
-          value={status}
-          onChange={(event) => {
-            const value = event.target.value;
-            if (value === "all" || value === "active" || value === "deactivated") {
-              setCursors([]);
-              setStatus(value);
-            }
-          }}
-        >
-          <option value="all">{t`All users`}</option>
-          <option value="active">{t`Active`}</option>
-          <option value="deactivated">{t`Deactivated`}</option>
-        </select>
+        {users.data?.passwordAuth ? (
+          <Button onClick={() => setOperation({ kind: "create" })}>
+            <Plus data-icon="inline-start" />
+            <Trans>Add user</Trans>
+          </Button>
+        ) : null}
       </div>
       {users.isPending ? (
         <PageLoading />
@@ -141,6 +142,11 @@ function AdminUsersPanel() {
                 ) : null}
               </div>
               <UserStatus user={user} />
+              <UserMenu
+                user={user}
+                passwordAuth={users.data.passwordAuth}
+                onAction={setOperation}
+              />
             </li>
           ))}
         </ul>
@@ -164,6 +170,9 @@ function AdminUsersPanel() {
             <Trans>Next</Trans>
           </Button>
         </nav>
+      ) : null}
+      {operation ? (
+        <AdminUserOperationDialog operation={operation} onClose={() => setOperation(null)} />
       ) : null}
     </>
   );
@@ -191,5 +200,58 @@ function UserStatus({ user }: { user: AdminUser }) {
         </Badge>
       ) : null}
     </div>
+  );
+}
+
+function UserMenu({
+  user,
+  passwordAuth,
+  onAction,
+}: {
+  user: AdminUser;
+  passwordAuth: boolean;
+  onAction: (operation: UserOperation) => void;
+}) {
+  const { t } = useLingui();
+  const email = user.email;
+  if (user.managedBy === "deployment" || user.managedBy === "directory") return null;
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={<Button variant="ghost" size="icon" />}
+        aria-label={t`Manage ${email}`}
+      >
+        <Ellipsis />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {user.deactivatedAt ? (
+          <>
+            <DropdownMenuItem onClick={() => onAction({ kind: "reactivate", user })}>
+              <Trans>Reactivate</Trans>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              variant="destructive"
+              onClick={() => onAction({ kind: "remove", user })}
+            >
+              <Trans>Delete permanently</Trans>
+            </DropdownMenuItem>
+          </>
+        ) : (
+          <>
+            {user.managedBy === "application" && user.emailVerified && passwordAuth ? (
+              <DropdownMenuItem onClick={() => onAction({ kind: "link", user })}>
+                <Trans>Issue password link</Trans>
+              </DropdownMenuItem>
+            ) : null}
+            <DropdownMenuItem onClick={() => onAction({ kind: "revoke", user })}>
+              <Trans>Sign out all sessions</Trans>
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => onAction({ kind: "deactivate", user })}>
+              <Trans>Deactivate</Trans>
+            </DropdownMenuItem>
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

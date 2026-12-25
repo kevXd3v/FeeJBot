@@ -1282,7 +1282,7 @@ msgid "A shared task list and kanban board your bots can work on"
 msgstr "ボットが作業できる共有タスクリストとかんばんボード"
 
 #: apps/mobile/app/paywall.tsx
-msgid "A subscription is required to use Rakazo."
+msgid "A subscription is required to use FeeJ."
 msgstr "Rakazoを利用するにはサブスクリプションが必要です。"
 
 #: packages/i18n/src/workspace-apps.ts
@@ -2083,11 +2083,11 @@ msgid "Allow phones to connect"
 msgstr "スマートフォンからの接続を許可"
 
 #: apps/web/src/pages/shell/sidebar/PointAskOffer.tsx
-msgid "Allow Rakazo to identify the text and controls you point to in other apps."
+msgid "Allow FeeJ to identify the text and controls you point to in other apps."
 msgstr "他のアプリで指し示したテキストやコントロールをRakazoが識別することを許可します。"
 
 #: apps/web/src/lib/calls/dictation.ts
-msgid "Allow Rakazo to use Speech Recognition and the microphone in System Settings."
+msgid "Allow FeeJ to use Speech Recognition and the microphone in System Settings."
 msgstr "システム設定で、Rakazoに音声認識とマイクの使用を許可してください。"
 
 #: apps/mobile/components/bots/bot-email.tsx
@@ -4052,7 +4052,7 @@ msgstr "フォルダを選択"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 #: apps/web/src/components/billing/SubscriptionGate.tsx
-msgid "Choose how to use Rakazo"
+msgid "Choose how to use FeeJ"
 msgstr "Rakazoの使い方を選択"
 
 #: apps/web/src/pages/settings/PointAskSettings.tsx
@@ -4064,7 +4064,7 @@ msgid "Choose Same network to pair a phone on trusted Wi-Fi over plain HTTP."
 msgstr "信頼できる Wi-Fi 上で通常の HTTP を使ってスマートフォンをペアリングするには、「同じネットワーク」を選んでください。"
 
 #: apps/mobile/lib/api/client-update.ts
-msgid "Choose where you installed Rakazo."
+msgid "Choose where you installed FeeJ."
 msgstr "Rakazoをインストールした場所を選んでください。"
 
 #: apps/web/src/pages/settings/SpaceBrowserSyncSetting.tsx
@@ -4651,7 +4651,7 @@ msgid "Connect {app}"
 msgstr "{app}を接続"
 
 #: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
-msgid "Connect {calendarLabel} with an app password made for Rakazo. Rakazo reads your upcoming meetings, and you choose which ones your bot joins."
+msgid "Connect {calendarLabel} with an app password made for FeeJ. FeeJ reads your upcoming meetings, and you choose which ones your bot joins."
 msgstr "Rakazo用に作成したアプリパスワードで{calendarLabel}を接続します。Rakazoは今後の会議を読み取り、ボットが参加する会議はあなたが選びます。"
 
 #: apps/mobile/app/(settings)/integrations.tsx
@@ -4767,7 +4767,7 @@ msgstr "AIを接続"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
-msgid "Connect your own API key in Models or choose Rakazo credits in Billing."
+msgid "Connect your own API key in Models or choose FeeJ credits in Billing."
 msgstr "モデルで自分のAPIキーを接続するか、請求でRakazoクレジットを選択してください。"
 
 #: apps/mobile/app/(settings)/messaging.tsx
@@ -8510,7 +8510,7 @@ msgid "Ends tomorrow"
 msgstr "明日終了"
 
 #: apps/web/src/pages/shell/composer/github-star-prompt.tsx
-msgid "Enjoying Rakazo?"
+msgid "Enjoying FeeJ?"
 msgstr "Rakazoを気に入っていただけましたか？"
 
 #: packages/i18n/src/user-error.ts
@@ -9703,7 +9703,7 @@ msgstr "アップグレード方法"
 
 #: apps/mobile/app/(settings)/signup-survey.tsx
 #: apps/web/src/components/account/SignupSurvey.tsx
-msgid "How will you use Rakazo?"
+msgid "How will you use FeeJ?"
 msgstr "Rakazoをどのように使いますか？"
 
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
@@ -9903,7 +9903,7 @@ msgid "In use"
 msgstr "使用中"
 
 #: apps/mobile/app/(settings)/model-connection.tsx
-msgid "In your browser, sign in and paste this code when asked. Then return to Rakazo."
+msgid "In your browser, sign in and paste this code when asked. Then return to FeeJ."
 msgstr "ブラウザでログインし、求められたらこのコードを貼り付けてください。その後、Rakazoに戻ってください。"
 
 #: apps/mobile/app/meetings.tsx
@@ -10473,7 +10473,7 @@ msgid "Let bots use this computer"
 msgstr "ボットにこのコンピューターの使用を許可"
 
 #: apps/web/src/pages/shell/sidebar/PointAskOffer.tsx
-msgid "Let Rakazo include a picture when you select an area. You can still pick text without this permission."
+msgid "Let FeeJ include a picture when you select an area. You can still pick text without this permission."
 msgstr "領域を選択するときに、Rakazoが画像を含められるようにします。この権限がなくてもテキストは選択できます。"
 
 #: apps/mobile/app/(settings)/general.tsx
@@ -12445,7 +12445,7 @@ msgid "Not in {organizationName}. They'll only see this Space."
 msgstr "{organizationName}のメンバーではありません。このスペースのみ表示されます。"
 
 #: apps/web/src/pages/shell/bots/import-status.ts
-msgid "Not in Rakazo's catalog"
+msgid "Not in FeeJ's catalog"
 msgstr "Rakazoのカタログにありません"
 
 #: apps/mobile/app/(settings)/integrations.tsx
@@ -12475,12 +12475,12 @@ msgstr "HTTPSサイトではありません"
 
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 #: apps/web/src/pages/plugins/source-form.tsx
-msgid "Not reviewed by Rakazo. Only add it if you trust this address."
+msgid "Not reviewed by FeeJ. Only add it if you trust this address."
 msgstr "Rakazoによる審査は行われていません。このアドレスを信頼できる場合にのみ追加してください。"
 
 #: apps/mobile/app/(settings)/skills.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
-msgid "Not reviewed by Rakazo. Review the source before adding."
+msgid "Not reviewed by FeeJ. Review the source before adding."
 msgstr "Rakazoによる審査を受けていません。追加する前にソースを確認してください。"
 
 #. js-lingui-explicit-id
@@ -12510,11 +12510,11 @@ msgstr "未送信。タップして再試行"
 
 #: apps/web/src/pages/shell/bots/import-status.ts
 #: packages/i18n/src/import-need.ts
-msgid "Not supported in Rakazo"
+msgid "Not supported in FeeJ"
 msgstr "Rakazoでは未対応です"
 
 #: packages/i18n/src/import-need.ts
-msgid "Not used by Rakazo"
+msgid "Not used by FeeJ"
 msgstr "Rakazoでは使用しません"
 
 #. js-lingui-explicit-id
@@ -12694,8 +12694,8 @@ msgid "On your computer, open Settings → Computers & phones. Turn on Phone acc
 msgstr "コンピューターで「設定 → コンピューターとスマートフォン」を開きます。「スマートフォンからのアクセス」をオンにして「スマートフォンをペアリング」を選びます。カメラで QR コードを読み取るか、下にリンクを貼り付けてください。"
 
 #: apps/mobile/lib/pages/page-widget.tsx
-msgid "On your Home Screen, touch and hold, then choose Edit → Add Widget → Rakazo → Page. Edit the widget to select this page."
-msgstr "ホーム画面を長押しし、「編集」→「ウィジェットを追加」→「Rakazo」→「ページ」を選択します。ウィジェットを編集して、このページを選択してください。"
+msgid "On your Home Screen, touch and hold, then choose Edit → Add Widget → FeeJ → Page. Edit the widget to select this page."
+msgstr "ホーム画面を長押しし、「編集」→「ウィジェットを追加」→「FeeJ」→「ページ」を選択します。ウィジェットを編集して、このページを選択してください。"
 
 #: apps/web/src/lib/calls/live-voice-client.ts
 msgid "On-device transcription is unavailable. Check your Mac’s speech language or turn off local transcription in Live control."
@@ -12912,7 +12912,7 @@ msgid "Open in new window"
 msgstr "新しいウィンドウで開く"
 
 #: apps/web/src/pages/shell/point-ask/point-ask-layout.tsx
-msgid "Open in Rakazo"
+msgid "Open in FeeJ"
 msgstr "Rakazoで開く"
 
 #: apps/web/src/components/pages/SharePopover.tsx
@@ -12940,8 +12940,8 @@ msgstr "写真 {0}/{1} を開く"
 #: apps/web/src/pages/auth/Redeem.tsx
 #: apps/web/src/pages/integrations/IntegrationCallback.tsx
 #: apps/web/src/pages/SharedPage.tsx
-msgid "Open Rakazo"
-msgstr "Rakazo を開く"
+msgid "Open FeeJ"
+msgstr "FeeJ を開く"
 
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "Open Screen Recording"
@@ -13334,8 +13334,8 @@ msgid "Pairing did not return a session"
 msgstr "ペアリングでセッションを取得できませんでした"
 
 #: apps/mobile/app/pair.tsx
-msgid "Pairing is for Rakazo running on your computer. For a separate server, enter its address on the Server screen."
-msgstr "ペアリングは、お使いのコンピューターで実行中の Rakazo 用です。別のサーバーの場合は、「サーバー」画面でアドレスを入力してください。"
+msgid "Pairing is for FeeJ running on your computer. For a separate server, enter its address on the Server screen."
+msgstr "ペアリングは、お使いのコンピューターで実行中の FeeJ 用です。別のサーバーの場合は、「サーバー」画面でアドレスを入力してください。"
 
 #: apps/mobile/app/pair.tsx
 msgid "Pairing link"
@@ -13447,7 +13447,7 @@ msgid "Paste this into your provider's pairing command. It won't be shown again.
 msgstr "これをプロバイダーのペアリングコマンドに貼り付けてください。再表示はされません。"
 
 #: apps/web/src/pages/settings/SpaceBrowserSyncSetting.tsx
-msgid "Paste this secret code in the Rakazo Browser Sync extension in Chrome. Nothing is uploaded until you choose sites in Chrome. Synced sessions are available only on your personal Rakazo computers."
+msgid "Paste this secret code in the FeeJ Browser Sync extension in Chrome. Nothing is uploaded until you choose sites in Chrome. Synced sessions are available only on your personal FeeJ computers."
 msgstr "このシークレットコードを、ChromeのRakazo Browser Sync拡張機能に貼り付けてください。Chromeでサイトを選択するまで、何もアップロードされません。同期されたセッションは、個人用のRakazoコンピューターでのみ利用できます。"
 
 #: apps/mobile/app/(settings)/voice.tsx
@@ -13725,7 +13725,7 @@ msgid "Point and Ask"
 msgstr "ポイントして質問"
 
 #: apps/web/src/pages/shell/point-ask/point-ask-layout.tsx
-msgid "Point and Ask needs a private chat. For voice control, choose Live control from the Rakazo menu."
+msgid "Point and Ask needs a private chat. For voice control, choose Live control from the FeeJ menu."
 msgstr "Point and Askには非公開チャットが必要です。音声で操作するには、Rakazoメニューからライブ操作を選択してください。"
 
 #: apps/web/src/pages/settings/settings-nav.ts
@@ -14054,20 +14054,20 @@ msgstr "レインハット"
 
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
 #: apps/web/src/pages/shell/bots/agent-import.tsx
-msgid "Rakazo"
-msgstr "Rakazo"
+msgid "FeeJ"
+msgstr "FeeJ"
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/pages/onboarding/use-onboarding-model.ts
-msgid "Rakazo credits"
+msgid "FeeJ credits"
 msgstr "Rakazoクレジット"
 
 #: apps/mobile/lib/billing/self-hosted-support.ts
-msgid "Rakazo is free to self-host. If you'd like to support it, subscribers can email support@rakazo.com for help."
+msgid "FeeJ is free to self-host. If you'd like to support it, subscribers can email support@rakazo.com for help."
 msgstr "Rakazoは無料でセルフホストできます。支援していただける場合、サブスクライバーは support@rakazo.com にメールでサポートを依頼できます。"
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
-msgid "rakazo-shared and IDs starting with bot- are reserved for Rakazo."
+msgid "rakazo-shared and IDs starting with bot- are reserved for FeeJ."
 msgstr "rakazo-sharedおよびbot-で始まるIDはRakazo用に予約されています。"
 
 #. js-lingui-explicit-id
@@ -14076,7 +14076,7 @@ msgid "Ranger"
 msgstr "レンジャー"
 
 #: apps/mobile/app/(settings)/account.tsx
-msgid "Rate Rakazo"
+msgid "Rate FeeJ"
 msgstr "Rakazoを評価"
 
 #. placeholder {0}: number.format(rating)
@@ -14154,7 +14154,7 @@ msgid "Recall from banks"
 msgstr "参照するバンク"
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
-msgid "Recall from this peer; save to Rakazo’s own peers."
+msgid "Recall from this peer; save to FeeJ’s own peers."
 msgstr "このピアから呼び出し、Rakazo専用のピアに保存します。"
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
@@ -15157,7 +15157,7 @@ msgstr "受信トレイに戻る"
 
 #: apps/web/src/pages/integrations/ConnectionCallback.tsx
 #: apps/web/src/pages/integrations/McpOAuthCallback.tsx
-msgid "Return to Rakazo"
+msgid "Return to FeeJ"
 msgstr "Rakazoに戻る"
 
 #. placeholder {0}: bot.name
@@ -15913,7 +15913,7 @@ msgstr "セルフホストガイド"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/model-provider.ts
-msgid "Self-hosting setup: install the CLI on the computer running Rakazo, run this command to sign in, then select Verify."
+msgid "Self-hosting setup: install the CLI on the computer running FeeJ, run this command to sign in, then select Verify."
 msgstr "セルフホストの設定: Rakazoを実行しているコンピューターにCLIをインストールし、このコマンドを実行してログインしてから、「確認」を選択してください。"
 
 #: apps/mobile/app/(settings)/feedback/index.tsx
@@ -16190,7 +16190,7 @@ msgid "Set up admin"
 msgstr "管理者を設定"
 
 #: apps/web/src/pages/auth/Auth.tsx
-msgid "Set up Rakazo"
+msgid "Set up FeeJ"
 msgstr "Rakazoをセットアップ"
 
 #: apps/mobile/app/(settings)/messaging.tsx
@@ -16655,7 +16655,7 @@ msgstr "{0}に再ログイン"
 
 #: apps/mobile/app/sign-in.tsx
 #: apps/web/src/pages/auth/Auth.tsx
-msgid "Sign in to Rakazo"
+msgid "Sign in to FeeJ"
 msgstr "Rakazoにログイン"
 
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
@@ -16699,7 +16699,7 @@ msgid "Sign up for a free <0>Linq account<1/></0> to connect your own number."
 msgstr "自分の番号を接続するには、無料の<0>Linqアカウント<1/></0>に登録してください。"
 
 #: apps/mobile/app/sign-in.tsx
-msgid "Sign up for Rakazo"
+msgid "Sign up for FeeJ"
 msgstr "Rakazoに新規登録"
 
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
@@ -17142,7 +17142,7 @@ msgid "Start the connection from your MCP client."
 msgstr "MCPクライアントから接続を開始してください。"
 
 #: apps/mobile/app/paywall.tsx
-msgid "Start using Rakazo"
+msgid "Start using FeeJ"
 msgstr "Rakazoを使い始める"
 
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
@@ -17406,7 +17406,7 @@ msgstr "サポート 月額$25"
 
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/mobile/lib/billing/self-hosted-support.ts
-msgid "Support Rakazo"
+msgid "Support FeeJ"
 msgstr "Rakazoを支援"
 
 #: apps/mobile/app/(settings)/model-settings.tsx
@@ -17600,11 +17600,11 @@ msgid "Test connection"
 msgstr "接続をテスト"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
-msgid "Thanks for being an early user. Running Rakazo in the cloud has real costs, so it's now paid. It's still free if you <0>self-host</0>."
+msgid "Thanks for being an early user. Running FeeJ in the cloud has real costs, so it's now paid. It's still free if you <0>self-host</0>."
 msgstr "早期からご利用いただきありがとうございます。Rakazoをクラウドで運用するには実際の費用がかかるため、有料になりました。<0>セルフホスト</0>なら引き続き無料です。"
 
 #: apps/mobile/app/paywall.tsx
-msgid "Thanks for being an early user. Running Rakazo in the cloud has real costs, so it's now paid. It's still free if you self-host."
+msgid "Thanks for being an early user. Running FeeJ in the cloud has real costs, so it's now paid. It's still free if you self-host."
 msgstr "早期からご利用いただきありがとうございます。Rakazoをクラウドで運用するには実際の費用がかかるため、有料になりました。セルフホストなら引き続き無料です。"
 
 #: apps/mobile/app/(settings)/feedback/index.tsx
@@ -17618,8 +17618,8 @@ msgid "That address isn't available"
 msgstr "そのアドレスは使用できません"
 
 #: apps/mobile/app/pair.tsx
-msgid "That doesn’t look like a Rakazo pairing link."
-msgstr "Rakazo のペアリングリンクではないようです。"
+msgid "That doesn’t look like a FeeJ pairing link."
+msgstr "FeeJ のペアリングリンクではないようです。"
 
 #: apps/mobile/lib/api/endpoint.ts
 msgid "That doesn’t look like a URL"
@@ -17630,7 +17630,7 @@ msgid "That group is busy. Try again in a moment."
 msgstr "このグループは混み合っています。しばらくしてからもう一度お試しください。"
 
 #: packages/i18n/src/bots/agent-import-errors.ts
-msgid "That isn't a bot export from Rakazo."
+msgid "That isn't a bot export from FeeJ."
 msgstr "これはRakazoのボットのエクスポートではありません。"
 
 #: apps/mobile/lib/bots/grok-bot-import.ts
@@ -17646,7 +17646,7 @@ msgid "That shortcut is unavailable. Choose another one."
 msgstr "そのショートカットは使用できません。別のものを選んでください。"
 
 #: apps/mobile/lib/api/endpoint.ts
-msgid "That URL did not look like a Rakazo server"
+msgid "That URL did not look like a FeeJ server"
 msgstr "そのURLはRakazoサーバーではないようです"
 
 #: apps/mobile/lib/api/endpoint.ts
@@ -17848,8 +17848,8 @@ msgstr "共有リンクは使えなくなります"
 
 #: apps/mobile/app/meeting-transcript.tsx
 #: apps/web/src/pages/shell/meetings/meeting-transcript.tsx
-msgid "The transcript will be removed from Rakazo."
-msgstr "文字起こしは Rakazo から削除されます。"
+msgid "The transcript will be removed from FeeJ."
+msgstr "文字起こしは FeeJ から削除されます。"
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/billing/ModelCredits.tsx
@@ -18082,7 +18082,7 @@ msgid "This email already has an account. Sign in the way you did before, then l
 msgstr "このメールアドレスにはすでにアカウントがあります。以前と同じ方法でログインしてから、設定でこのログイン方法をリンクしてください。"
 
 #: packages/i18n/src/bots/agent-import-errors.ts
-msgid "This export is newer than Rakazo can read. Update Rakazo and try again."
+msgid "This export is newer than FeeJ can read. Update FeeJ and try again."
 msgstr "このエクスポートは新しすぎてRakazoで読み込めません。Rakazoを更新してもう一度お試しください。"
 
 #: packages/i18n/src/bots/agent-import-errors.ts
@@ -18311,7 +18311,7 @@ msgid "This server did not request browser authorization."
 msgstr "このサーバーはブラウザでの認可を要求しませんでした。"
 
 #: apps/web/src/pages/routines/routine-editor/mcp-event-fields.tsx
-msgid "This server has no events Rakazo can watch"
+msgid "This server has no events FeeJ can watch"
 msgstr "このサーバーにはRakazoが監視できるイベントがありません"
 
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
@@ -18347,7 +18347,7 @@ msgstr "このスペースには専用の保管庫があります。ボットは
 
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
-msgid "This subscription sign-in is not available in Rakazo yet. Use a deployment credential or choose another provider."
+msgid "This subscription sign-in is not available in FeeJ yet. Use a deployment credential or choose another provider."
 msgstr "このサブスクリプションでのログインはRakazoではまだ利用できません。デプロイメントの認証情報を使用するか、別のプロバイダーを選択してください。"
 
 #: apps/mobile/app/(settings)/bot-template.tsx
@@ -18757,7 +18757,7 @@ msgstr "試す"
 #: apps/mobile/app/paywall.tsx
 #: apps/mobile/components/models/starter-credit-recovery-button.tsx
 #: apps/web/src/components/models/StarterCreditRecoveryButton.tsx
-msgid "Try with Rakazo credits"
+msgid "Try with FeeJ credits"
 msgstr "Rakazoのクレジットで試す"
 
 #: packages/i18n/src/cron.ts
@@ -19004,8 +19004,8 @@ msgid "Update progress"
 msgstr "更新の進行状況"
 
 #: apps/web/src/lib/integrations/meeting-calendar-connect.ts
-msgid "Update Rakazo to connect your calendar from the desktop app."
-msgstr "デスクトップアプリからカレンダーを接続するには、Rakazo をアップデートしてください。"
+msgid "Update FeeJ to connect your calendar from the desktop app."
+msgstr "デスクトップアプリからカレンダーを接続するには、FeeJ をアップデートしてください。"
 
 #: apps/mobile/lib/api/client-update.ts
 #: apps/web/src/lib/platform/client-update.ts
@@ -19166,7 +19166,7 @@ msgid "Use an AI subscription or API key."
 msgstr "AIのサブスクリプションまたはAPIキーを使用できます。"
 
 #: apps/mobile/app/meeting-calendar.tsx
-msgid "Use an app password made for Rakazo. Rakazo reads your upcoming meetings, and you choose which ones your bot joins."
+msgid "Use an app password made for FeeJ. FeeJ reads your upcoming meetings, and you choose which ones your bot joins."
 msgstr "Rakazo用に作成したアプリパスワードを使用してください。Rakazoは今後の会議を読み取り、ボットが参加する会議はあなたが選びます。"
 
 #: apps/mobile/lib/api/endpoint.ts
@@ -19229,7 +19229,7 @@ msgstr "パスワードには保護された入力を使用してください。
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/billing/ModelCredits.tsx
-msgid "Use Rakazo credits"
+msgid "Use FeeJ credits"
 msgstr "Rakazoクレジットを使用"
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
@@ -19263,7 +19263,7 @@ msgid "Use your ChatGPT or Claude subscription, add an API key, or buy AI credit
 msgstr "ChatGPTやClaudeのサブスクリプションを使うか、APIキーを追加するか、AIクレジットを購入できます。"
 
 #: apps/web/src/pages/onboarding/model-step.tsx
-msgid "Use your own AI account or API key. You can also try Rakazo with free starter credits, then connect your AI or buy more credits."
+msgid "Use your own AI account or API key. You can also try FeeJ with free starter credits, then connect your AI or buy more credits."
 msgstr "ご自身のAIアカウントまたはAPIキーを使用できます。無料のスタータークレジットでRakazoを試してから、お使いのAIを接続するか、クレジットを追加購入することもできます。"
 
 #: apps/mobile/app/(settings)/signup-survey.tsx
@@ -19653,7 +19653,7 @@ msgstr "おかえりなさい"
 #: apps/mobile/app/(settings)/signup-survey.tsx
 #: apps/mobile/app/sign-in.tsx
 #: apps/web/src/components/account/SignupSurvey.tsx
-msgid "Welcome to Rakazo"
+msgid "Welcome to FeeJ"
 msgstr "Rakazoへようこそ"
 
 #. placeholder {0}: person.email
@@ -19672,7 +19672,7 @@ msgstr "このスペースで何を使えますか？"
 
 #: apps/mobile/app/(settings)/signup-survey.tsx
 #: apps/web/src/components/account/SignupSurvey.tsx
-msgid "What do you most want Rakazo to help with?"
+msgid "What do you most want FeeJ to help with?"
 msgstr "Rakazoに最も手伝ってほしいことは何ですか？"
 
 #: apps/web/src/pages/shell/chat/message-cards.tsx
@@ -19998,7 +19998,7 @@ msgid "You can stay signed in to up to {MAX_SIGNED_IN_ACCOUNTS} accounts. Adding
 msgstr "最大{MAX_SIGNED_IN_ACCOUNTS}個のアカウントにログインしたままにできます。さらに追加すると、最も長く使っていないアカウントからログアウトします。"
 
 #: apps/mobile/app/paywall.tsx
-msgid "You can try Rakazo with your credits. When they run out, connect your own AI or buy more credits."
+msgid "You can try FeeJ with your credits. When they run out, connect your own AI or buy more credits."
 msgstr "クレジットでRakazoを試せます。使い切ったら、ご自身のAIを接続するか、クレジットを追加購入してください。"
 
 #: apps/web/src/components/call/VoiceChatCard.tsx
@@ -20213,7 +20213,7 @@ msgid "Your plan does not include this size."
 msgstr "このサイズはご利用のプランに含まれていません。"
 
 #: apps/web/src/pages/onboarding/model-step.tsx
-msgid "Your plan requires your own AI. Rakazo credits are billed immediately and your current plan won’t renew."
+msgid "Your plan requires your own AI. FeeJ credits are billed immediately and your current plan won’t renew."
 msgstr "ご利用のプランでは、ご自身のAIが必要です。Rakazoクレジットはすぐに請求され、現在のプランは更新されません。"
 
 #: apps/mobile/components/bots/bot-context-cards.tsx

@@ -92,6 +92,7 @@ import {
 import { logRouteMiss, requestLogging } from "@rakazo/logging/hono";
 import { MarkdownMemoryStore } from "@rakazo/memory";
 import { Hono } from "hono";
+import { accountAdministration } from "./account/account-administration.js";
 import { finishStalledOrganizationDeletions } from "./account/account-deletion.js";
 import { mountAccountImportRoute } from "./account/account-import-route.js";
 import { mountExportRoutes } from "./account/export-routes.js";
@@ -104,7 +105,6 @@ import {
 import { organizationEnrollment, scimDirectory } from "./auth/directory-route.js";
 import { preventSessionResponseCaching, requestSessions } from "./auth/request-session.js";
 import { createAuthResponseAudit } from "./auth/security-audit.js";
-import { accountLifecycleHooks } from "./auth/session-hooks.js";
 import { createApiCors, isTrustedOrigin, mobileAuthOrigins } from "./auth/trusted-origins.js";
 import { mountUserDeviceRoutes } from "./auth/user-devices.js";
 import { mountWatchCallRoute, watchCallAccess } from "./auth/watch-call-access.js";
@@ -163,7 +163,6 @@ import { createRouter, routerEnv } from "./router.js";
 import { handleHttpError } from "./rpc-errors.js";
 import { organizationLoginBrowser } from "./spaces/organization-login-browser.js";
 import type { SpaceDeletionDeps } from "./spaces/space-deletion.js";
-import { afterSpaceDeparture } from "./spaces/space-departure.js";
 import { cspReportRoutes } from "./telemetry/csp-report.js";
 import { desktopSsoRoutes } from "./telemetry/desktop-sso.js";
 import { monitoringRoutes } from "./telemetry/monitoring.js";
@@ -453,6 +452,14 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     devices: userDevices ?? new UserDevices({ prisma, forwardSecret: userDeviceSecret }),
     publishSpaceChange: events.publishSpaceChange,
   };
+  const administration = accountAdministration({
+    spaceDeletion: spaceDeletionDeps,
+    events,
+    billing,
+    pushTokens,
+    workActivities,
+    deviceSessions,
+  });
   const directory = await scimDirectory(prisma, env);
   const mcpAuth = await prepareMcpAuthorization(env, prisma);
   const auth = createAuth(prisma, {
@@ -463,6 +470,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     analytics,
     partnerProgram,
     passwordAuth: env.passwordAuth,
+    protectedAdminEmails: env.adminEmails,
     breachedPasswordCheck: env.breachedPasswordCheck,
     oidc: env.oidc,
     social: env.social,
@@ -494,14 +502,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
         : undefined,
     extraOrigins: [...mobileAuthOrigins(env.nodeEnv), ...env.extraAuthOrigins],
     androidAppCertFingerprints: env.passkeyAndroidCertFingerprints,
-    ...accountLifecycleHooks({
-      spaceDeletion: spaceDeletionDeps,
-      events,
-      billing,
-      pushTokens,
-      workActivities,
-      deviceSessions,
-    }),
+    ...administration.lifecycle,
   });
   const oauthTokenUpgrade = auth
     .encryptStoredOAuthTokens()
@@ -674,6 +675,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   const routerDeps: RouterDeps = {
     realtime,
     phoneCalls: phoneCalls.service,
+    accountAdministration: administration,
     organizationLoginBrowser: await organizationLoginBrowser(env.encryptionKey),
     // The server's own screen is independent of a routine's paired-computer approval.
     userDevices: userDevicesOverride ?? userDevices,

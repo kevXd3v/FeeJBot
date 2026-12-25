@@ -420,6 +420,16 @@ provider, and Rakazo shows no cost for these runs. Your use is covered by Kimi's
 
 In **Settings → Models**, choose **Ollama Cloud**, paste an API key from ollama.com, then choose a model from the list that loads. This uses an OpenAI-compatible connection with no environment configuration, and stays available when `RAKAZO_OPENAI_COMPAT_ALLOW_PUBLIC=0`. `RAKAZO_MODEL_PROVIDER_ALLOWLIST` without `ollama-cloud` removes the preset, and with `RAKAZO_OPENAI_COMPAT_ALLOW_PUBLIC=0` its host exemption too; see [Limiting model providers](#limiting-model-providers).
 
+### A shared OpenAI-compatible gateway
+
+Set `RAKAZO_DEPLOYMENT_GATEWAY='{"name":"Team gateway","baseUrl":"https://gateway.example.com/v1","modelId":"auto"}'`
+on the API and worker. A verified deployment admin can then enter the key in
+**Administration → Server defaults → Default model**. Saving checks `GET /models` without
+generating a reply. The gateway becomes the default for members without their own model;
+their existing model selections are not changed. No gateway calls are made without an
+authorized key. If the URL changes, save the key again. Choose **Default** and save to remove
+the shared key. On a provider allowlist, include `deployment-gateway`.
+
 ## OpenAI-compatible connections
 
 Each user can also connect their own OpenAI-compatible endpoint from **Connect a model** /

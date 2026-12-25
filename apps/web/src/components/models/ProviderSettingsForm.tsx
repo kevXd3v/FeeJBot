@@ -58,7 +58,7 @@ function useFieldText() {
     "Recall automatically": t`Recall automatically`,
     "Recall depth": t`Recall depth`,
     "Recall from banks": t`Recall from banks`,
-    "Recall from this peer; save to Rakazo’s own peers.": t`Recall from this peer; save to Rakazo’s own peers.`,
+    "Recall from this peer; save to FeeJ’s own peers.": t`Recall from this peer; save to FeeJ’s own peers.`,
     "Recall only": t`Recall only`,
     "Self-hosted": t`Self-hosted`,
     "Skip unrelated memories": t`Skip unrelated memories`,

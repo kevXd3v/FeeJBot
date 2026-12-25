@@ -26,6 +26,7 @@ import { ArrowUpRight } from "lucide-react";
 import type { PluginSelection } from "../../components/integrations/plugin-marketplace";
 import { PluginRow, pluginSelection } from "../../components/integrations/plugin-marketplace";
 import { useSpaceQueries } from "../../lib/query/query";
+import { HostedIntegrationDirectory } from "./hosted-integration-directory";
 import type { TileContext } from "./parts";
 import { CatalogTile } from "./parts";
 import type { CatalogBrowse } from "./use-catalog-browse";
@@ -434,6 +435,7 @@ export function PluginBrowse({
           ) : null}
         </>
       )}
+      {!category ? <HostedIntegrationDirectory query={query} /> : null}
       {catalogLoaded && !category ? (
         <div className="mt-10 flex justify-center">
           <a

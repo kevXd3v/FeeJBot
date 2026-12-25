@@ -379,7 +379,12 @@ describeWithDatabase("API authorization and resource isolation", () => {
   it("rejects unauthenticated calls to every protected RPC family", async () => {
     const calls = exhaustiveProtectedCalls([
       ["me"],
-      ["feedback/submit", { kind: "feedback", description: "Test" }],
+      ["adminUsers/list", { status: "all" }],
+      ["adminUsers/create", { name: "Test", email: "test@example.test" }],
+      ["adminUsers/issuePasswordLink", { userId: "missing-account" }],
+      ["adminUsers/revokeSessions", { userId: "missing-account" }],
+      ["adminUsers/setActive", { userId: "missing-account", active: false }],
+      ["adminUsers/remove", { userId: "missing-account", confirmEmail: "test@example.test" }],
       ["apiKeys/list"],
       ["apiKeys/settingsPage"],
       ["apiKeys/create", { name: "script" }],

@@ -69,6 +69,12 @@ import { isCurrentOidcAccount, oidcDiscovery } from "./oidc.js";
 import { passkeyRelyingParty, passkeySignIn } from "./passkey.js";
 import { PHONE_PAIRING_CODE_PREFIX, phonePairing } from "./phone-pairing.js";
 import { signupAdmission } from "./signup/admission.js";
+import {
+  hashOperatorResetIdentifier,
+  OPERATOR_RESET_REQUEST_PREFIX,
+  OPERATOR_RESET_TOKEN_PREFIX,
+} from "./operator-reset.js";
+import { passkeyRelyingParty } from "./passkey.js";
 import type { AppleProviderConfig, GoogleProviderConfig, SocialAuthConfig } from "./social.js";
 import {
   appleUserInfo,
@@ -103,6 +109,7 @@ export { MOBILE_PASSKEY_SIGN_IN_PATH } from "./mobile-passkey.js";
 export { modelCreditEmail } from "./model-connection-email.js";
 export type { OidcConfig } from "./oidc.js";
 export { oidcAuthorizationParams } from "./oidc.js";
+export { OPERATOR_RESET_STORAGE_PREFIX, operatorPasswordLink } from "./operator-reset.js";
 export {
   organizationInvitationEmail,
   spaceInvitationEmail,
@@ -125,6 +132,8 @@ export interface AuthEnv {
   analytics?: ProductAnalytics;
   partnerProgram?: PartnerProgram;
   passwordAuth?: boolean;
+  /** Web-issued password links cannot be redeemed by an account in this deployment allowlist. */
+  protectedAdminEmails?: readonly string[];
   /** Opt-in: rejects new passwords found in Have I Been Pwned. Calls an outside service. */
   breachedPasswordCheck?: boolean;
   oidc?: OidcConfig;
@@ -177,7 +186,7 @@ export const SIGN_IN_CODE_EXPIRES_IN_SECONDS = 10 * 60;
 
 /**
  * The email OTP plugin also exposes OTP email verification, password reset and
- * email change. Rakazo uses links for those, so only sign-in codes stay open.
+ * email change. FeeJ uses links for those, so only sign-in codes stay open.
  */
 function isUnusedEmailCodePath(path: string, body: { type?: unknown } | undefined): boolean {
   if (path === SEND_SIGN_IN_CODE_PATH) return body?.type !== "sign-in";
@@ -297,7 +306,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
     returned: false,
   } as const;
   const auth = betterAuth({
-    appName: "Rakazo",
+    appName: "FeeJ",
     logger: env.logger,
     secret: env.secret,
     baseURL: env.baseURL,
@@ -321,6 +330,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
       storeIdentifier: {
         default: "plain",
         overrides: {
+          [OPERATOR_RESET_REQUEST_PREFIX]: { hash: async (id) => hashOperatorResetIdentifier(id) },
           "reset-password:": "hashed",
           "delete-account-": "hashed",
           [ACCOUNT_EXPORT_TOKEN_PREFIX]: "hashed",
@@ -645,6 +655,23 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
             reset && reset.expiresAt > new Date()
               ? await ctx.context.internalAdapter.findUserById(reset.value)
               : null;
+          if (user && typeof token === "string" && token.startsWith(OPERATOR_RESET_TOKEN_PREFIX)) {
+            if (
+              deactivated(user) ||
+              !user.emailVerified ||
+              env.protectedAdminEmails?.includes(user.email.toLowerCase()) ||
+              (env.directoryProvisioning &&
+                (await prisma.scimSubject.findUnique({
+                  where: { userId: user.id },
+                  select: { userId: true },
+                })))
+            ) {
+              throw new APIError("BAD_REQUEST", {
+                code: "INVALID_TOKEN",
+                message: "Invalid token",
+              });
+            }
+          }
           if (user && !user.emailVerified) await revokeUnprovenCredentials(prisma, user.id);
         }
         if (isUnusedEmailCodePath(ctx.path, ctx.body)) throw new APIError("NOT_FOUND");
@@ -727,7 +754,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
               internalAdapter: {
                 ...ctx.context.internalAdapter,
                 // Better Auth drops an unverified account's logins and sessions when a
-                // code proves the mailbox; credentials Rakazo stores elsewhere go too.
+                // code proves the mailbox; credentials FeeJ stores elsewhere go too.
                 ...(ctx.path === CODE_SIGN_IN_PATH
                   ? {
                       updateUser: async (...args: Parameters<typeof updateUser>) => {

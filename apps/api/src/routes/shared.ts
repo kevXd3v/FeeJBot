@@ -83,6 +83,9 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
     phoneCallsEnabled: deps.env.phoneCallsEnabled === true,
     navLinks: deps.env.navLinks ?? [],
     maxUploadSizeBytes: attachmentMaxBytes(deps.env),
+    ...(admin && deps.env.adminBotExportMaxFileBytes
+      ? { botExportMaxFileBytes: deps.env.adminBotExportMaxFileBytes }
+      : {}),
     maxAttachmentsPerMessage: attachmentMaxCount(deps.env),
     userId: actor.userId,
     email: user.email,
@@ -90,8 +93,11 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
     spaceId: actor.spaceId,
     isDeploymentOwner: false,
     isAdmin: admin,
-    administration: canManageAccounts(deps.env, user)
-      ? { href: "/admin", manageUsers: true }
+    administration: admin
+      ? {
+          href: "/admin",
+          manageUsers: deps.env.accountAdminEmails?.includes(user.email.toLowerCase()) ?? false,
+        }
       : undefined,
     serverAdminSetup: deps.billing ? undefined : serverAdminSetup(user, admins, configured),
     needsModel: setup.needsModel,

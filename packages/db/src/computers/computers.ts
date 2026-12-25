@@ -250,6 +250,12 @@ export function resolveMaxComputersPerUser(
   return limit;
 }
 
+function computerLimitForUser(userId: string): number {
+  const exemptUserId = process.env.SANDBOX_UNLIMITED_COMPUTER_USER_ID?.trim();
+  const limit = resolveMaxComputersPerUser();
+  return exemptUserId && userId === exemptUserId ? 0 : limit;
+}
+
 /** The computer a new bot gets when its request names none: COMPUTER_DEFAULT_MODE, else Team. */
 export function resolveDefaultComputerMode(
   value = process.env.COMPUTER_DEFAULT_MODE,
@@ -333,7 +339,7 @@ export async function assertComputerQuotaForRestore(
   prisma: ComputerDb,
   input: { userId: string; computerId: string },
 ): Promise<void> {
-  const limit = resolveMaxComputersPerUser();
+  const limit = computerLimitForUser(input.userId);
   if (limit <= 0) return;
   // If another live bot already references this row (a team computer shared
   // by the user's bots in the space), restoring this bot adds nothing to the count.
@@ -359,7 +365,7 @@ export async function restoreBotUnderComputerQuota(
   prisma: RestoreClient,
   input: { userId: string; botId: string; computerId: string },
 ): Promise<void> {
-  const limit = resolveMaxComputersPerUser();
+  const limit = computerLimitForUser(input.userId);
 
   async function restore(tx: RestoreTx) {
     if (limit > 0) {
@@ -500,7 +506,7 @@ export async function ensureComputerRecord(
     kind: string;
   },
 ) {
-  const limit = resolveMaxComputersPerUser();
+  const limit = computerLimitForUser(input.userId);
   const scopeKey = computerScopeKey(input);
   if (limit <= 0) return upsertComputerRecord(prisma, input, scopeKey);
 
