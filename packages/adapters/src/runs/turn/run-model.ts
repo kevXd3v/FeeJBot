@@ -565,7 +565,11 @@ async function resolveModelKeyMaterial(
   cloudflareProviderEnv({ provider });
   const admin = !operatorFunded && matchingAdminDeploymentModel(adminSettings, provider, modelId);
   if (admin && !(await modelCreditBillingEnabled(deps))) {
-    const connection = await loadAdminDeploymentConnection(deps.secretStore, admin.cipher);
+    const connection = await loadAdminDeploymentConnection(
+      deps.secretStore,
+      admin.cipher,
+      admin.provider,
+    );
     return {
       ...connection,
       allowPrivateEndpoint: connection.baseUrl ? deps.mcpAllowPrivateEndpoint === true : undefined,

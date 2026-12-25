@@ -25,7 +25,13 @@ import {
 import { abortableDelay, HIDDEN_PRODUCT_CHANGELOG_IDS } from "@rakazo/core";
 import type { ThreadEvents } from "@rakazo/db";
 import { chatPreferencesSelect } from "@rakazo/db";
-import { adminSelect, hasServerAdmin, isVerifiedAdmin, serverAdminSetup } from "../auth/admins.js";
+import {
+  adminSelect,
+  canManageAccounts,
+  hasServerAdmin,
+  isVerifiedAdmin,
+  serverAdminSetup,
+} from "../auth/admins.js";
 import { effectiveSandboxProvider } from "../computers/computer-provider-config.js";
 import type { RouterDeps } from "../router.js";
 
@@ -84,6 +90,9 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
     spaceId: actor.spaceId,
     isDeploymentOwner: false,
     isAdmin: admin,
+    administration: canManageAccounts(deps.env, user)
+      ? { href: "/admin", manageUsers: true }
+      : undefined,
     serverAdminSetup: deps.billing ? undefined : serverAdminSetup(user, admins, configured),
     needsModel: setup.needsModel,
     starterCredits: setup.starterCredits,

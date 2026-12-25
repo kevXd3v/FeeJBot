@@ -33,6 +33,10 @@ import { bestEffort } from "@rakazo/logging";
 import type { Dispatcher } from "undici";
 import { Agent } from "undici";
 import { CODEX_CLIENT_VERSION } from "../../../models/endpoints/codex-model-fields.js";
+import {
+  DEPLOYMENT_GATEWAY_PROVIDER,
+  deploymentGateway,
+} from "../../../models/endpoints/deployment-gateway.js";
 import type { ListedModelDetails } from "../../../models/endpoints/listed-model-details.js";
 import { listedModelDetails } from "../../../models/endpoints/listed-model-details.js";
 import type { OpenAiCompatibleUrlPolicy } from "../../../models/endpoints/openai-compatible-url.js";
@@ -203,7 +207,8 @@ function anthropicMessagesBaseUrl(baseUrl: string): string {
 
 function openAiCompatibleProvider(
   models: Model<"openai-completions" | "openai-responses" | "anthropic-messages">[],
-  policy: { allowPrivate?: boolean; headers?: Record<string, string> } = {},
+  policy: OpenAiCompatibleUrlPolicy & { headers?: Record<string, string> } = {},
+  gatewayName?: string,
 ): Provider {
   const api = (protocol: string) =>
     protocol === "openai-responses"
@@ -237,18 +242,30 @@ function openAiCompatibleProvider(
       ),
   };
   return createProvider({
-    id: OPENAI_COMPATIBLE_PROVIDER_ID,
-    name: "OpenAI-compatible",
+    id: gatewayName ? DEPLOYMENT_GATEWAY_PROVIDER : OPENAI_COMPATIBLE_PROVIDER_ID,
+    name: gatewayName ?? "OpenAI-compatible",
     baseUrl: models[0]?.baseUrl ?? OPENAI_COMPAT_BASE,
-    auth: {
-      apiKey: {
-        name: "OpenAI-compatible server",
-        resolve: async () => ({
-          auth: { apiKey: "local" },
-          source: "OpenAI-compatible endpoint",
-        }),
-      },
-    },
+    auth: gatewayName
+      ? {
+          apiKey: {
+            name: `${gatewayName} API key`,
+            // Pi only accepts explicit stream keys for providers declaring API-key auth.
+            // This gateway must not inherit an ambient or placeholder credential.
+            resolve: async ({ credential }) =>
+              credential?.key
+                ? { auth: { apiKey: credential.key }, source: "Deployment gateway key" }
+                : undefined,
+          },
+        }
+      : {
+          apiKey: {
+            name: "OpenAI-compatible server",
+            resolve: async () => ({
+              auth: { apiKey: "local" },
+              source: "OpenAI-compatible endpoint",
+            }),
+          },
+        },
     models,
     api: safeApi,
   });
@@ -465,7 +482,17 @@ export function openAiCompatibleCatalogProvider(): Provider {
 
 export function registerOpenAiCompatibleCatalog(models: MutableModels): MutableModels {
   models.setProvider(openAiCompatibleCatalogProvider());
-  return guardToolCallNames(models, OPENAI_COMPATIBLE_PROVIDER_ID);
+  guardToolCallNames(models, OPENAI_COMPATIBLE_PROVIDER_ID);
+  const gateway = deploymentGateway();
+  if (gateway) {
+    const model = {
+      ...openAiCompatibleModel(gateway.modelId, gateway.baseUrl),
+      provider: DEPLOYMENT_GATEWAY_PROVIDER,
+    };
+    models.setProvider(openAiCompatibleProvider([model], { allowPublic: true }, gateway.name));
+    guardToolCallNames(models, DEPLOYMENT_GATEWAY_PROVIDER);
+  }
+  return models;
 }
 
 export function registerOpenAiCompatibleRuntime(

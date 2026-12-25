@@ -52,6 +52,7 @@ export const MeSchema = z.object({
     ])
     .optional(),
   isAdmin: z.boolean().default(false),
+  administration: z.object({ href: z.literal("/admin"), manageUsers: z.boolean() }).optional(),
   needsModel: z.boolean(),
   starterCredits: z.boolean().optional(),
   defaultProvider: z.string().nullable(),

@@ -16,6 +16,17 @@ export const adminSelect = {
   accountTeardownStarted: true,
 } as const;
 type AdminAccount = Prisma.UserGetPayload<{ select: typeof adminSelect }>;
+
+// A serverAdmin grant alone must never unlock cross-organization account data.
+export function canManageAccounts(
+  env: Pick<RouterDeps["env"], "adminEmails" | "accountAdminEmails">,
+  user: AdminAccount | null,
+): boolean {
+  if (!user || !isVerifiedAdmin(env.adminEmails ?? [], user)) return false;
+  const email = user.email.toLowerCase();
+  return Boolean(env.adminEmails?.includes(email) && env.accountAdminEmails?.includes(email));
+}
+
 const standalone = existsSync("/run/rakazo-secrets/start");
 
 const activeGrant = {

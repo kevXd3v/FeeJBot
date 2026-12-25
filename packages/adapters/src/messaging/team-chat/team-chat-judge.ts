@@ -341,7 +341,7 @@ export class ModelTeamChatEngagementJudge implements TeamChatEngagementJudge {
         matchingAdminDeploymentModel(settings, provider, modelId);
       const connection =
         admin && !material
-          ? await loadAdminDeploymentConnection(this.deps.secrets, admin.cipher)
+          ? await loadAdminDeploymentConnection(this.deps.secrets, admin.cipher, admin.provider)
           : undefined;
       const apiKey =
         material?.apiKey ??

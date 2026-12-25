@@ -58,6 +58,15 @@ export function AdminPage() {
               {freshness.data ? <ReleaseFreshnessNotice {...freshness.data} /> : null}
               <ServerUpdateSection enabled={me.data?.isAdmin === true} />
               <nav className="space-y-1">
+                {me.data?.administration?.manageUsers ? (
+                  <Link to="/admin/users" className={linkClass}>
+                    <Trans>Users</Trans>
+                    <ChevronRight
+                      aria-hidden="true"
+                      className="text-muted-foreground rtl:rotate-180"
+                    />
+                  </Link>
+                ) : null}
                 <Link to="/admin/access" className={linkClass}>
                   <Trans>Free access</Trans>
                   <ChevronRight

@@ -3,8 +3,10 @@ import {
   adminDeploymentModel,
   assertModelProviderAllowed,
   cleanUpUnsavedSecret,
+  DEPLOYMENT_GATEWAY_PROVIDER,
   DEPLOYMENT_MODEL_RECORD,
   deploymentModelProviders,
+  deploymentModelSecret,
   finishSecretCleanup,
   loadAdminDeploymentConnection,
   modelCreditOfferings,
@@ -12,6 +14,7 @@ import {
   recordSecretCleanup,
   savedSecretIn,
   verifyCatalogProviderApiKey,
+  verifyDeploymentGatewayKey,
   verifyOpenAiCompatibleApiKey,
 } from "@rakazo/adapters";
 import type { Actor, DeploymentModelSettings, DeploymentModelUpdate } from "@rakazo/contracts";
@@ -58,14 +61,21 @@ async function view(
   const active = canSet ? adminDeploymentModel(saved) : null;
   const endpoint =
     active?.provider === OPENAI_COMPATIBLE_PROVIDER_ID
-      ? await loadAdminDeploymentConnection(deps.secrets, active.cipher)
+      ? await loadAdminDeploymentConnection(deps.secrets, active.cipher, active.provider)
       : undefined;
+  const providers = canSet ? deploymentModelProviders() : [];
+  const keySaved = endpoint
+    ? Boolean(endpoint.apiKey)
+    : Boolean(saved?.deploymentModelCredentialCipher);
   return {
     baseUrl: endpoint?.baseUrl,
     provider: active?.provider ?? null,
     modelId: active?.modelId ?? null,
-    keySaved: endpoint ? Boolean(endpoint.apiKey) : Boolean(saved?.deploymentModelCredentialCipher),
-    providers: canSet ? deploymentModelProviders() : [],
+    keySaved,
+    providers,
+    ...(!active && providers.some(({ id }) => id === DEPLOYMENT_GATEWAY_PROVIDER)
+      ? { suggestedProvider: DEPLOYMENT_GATEWAY_PROVIDER }
+      : {}),
   };
 }
 
@@ -198,7 +208,7 @@ async function prepareModel(
     if (!usableModelId(input.modelId)) throw new ClientError("BAD_REQUEST", "Enter a model ID");
     const saved =
       previousCipher && !input.apiKey
-        ? await loadAdminDeploymentConnection(deps.secrets, previousCipher)
+        ? await loadAdminDeploymentConnection(deps.secrets, previousCipher, provider.id)
         : undefined;
     try {
       const endpoint = prepareOpenAiCompatibleConnect(input, {
@@ -222,9 +232,13 @@ async function prepareModel(
       throw new ClientError("BAD_REQUEST", "Unknown model for this provider");
     if (input.apiKey) {
       await verifyKey(deps, provider.id, input.modelId, input.apiKey, signal);
-      plaintext = JSON.stringify({ kind: "api_key", key: input.apiKey });
+      plaintext = deploymentModelSecret(provider.id, input.apiKey);
     } else if (previousCipher && previous?.deploymentModelId !== input.modelId) {
-      const { apiKey } = await loadAdminDeploymentConnection(deps.secrets, previousCipher);
+      const { apiKey } = await loadAdminDeploymentConnection(
+        deps.secrets,
+        previousCipher,
+        provider.id,
+      );
       if (!apiKey) throw new ClientError("BAD_REQUEST", "Enter an API key");
       await verifyKey(deps, provider.id, input.modelId, apiKey, signal);
     }
@@ -264,6 +278,10 @@ async function verifyKey(
   signal?: AbortSignal,
 ) {
   try {
+    if (provider === DEPLOYMENT_GATEWAY_PROVIDER) {
+      await verifyDeploymentGatewayKey(apiKey, deps.modelConnectionFetch, signal);
+      return;
+    }
     await verifyCatalogProviderApiKey({ provider, apiKey }, deps.modelConnectionFetch, signal);
     await deps.modelConnectionCheck?.(
       { provider, id: modelId, apiKey },
