@@ -128,6 +128,7 @@ RUN set -eux; \
     case "$BROWSER" in \
       chromium) \
         rm -f /etc/chromium.d/default-flags /etc/chromium.d/dev-shm; \
+        chmod 644 /etc/chromium.d 2>/dev/null || true; \
         printf '%s\n' \
           'export CHROMIUM_FLAGS="$CHROMIUM_FLAGS --enable-remote-extensions"' \
           > /etc/chromium.d/extensions ;; \
