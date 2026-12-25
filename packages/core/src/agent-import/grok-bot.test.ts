@@ -1,4 +1,5 @@
 import {
+  AGENT_IMPORT_MAX_FILE_LENGTH,
   GROK_BOT_EXPORT_MAX_LENGTH,
   GROK_BOT_EXPORT_PATH,
   THREAD_MESSAGE_TEXT_MAX_LENGTH,
@@ -398,7 +399,10 @@ it("bounds memories by the size of the document they become, not by count", () =
   expect(onceParsed.memory).toHaveLength(1);
 
   // More than one document holds is split across several, every entry whole and in order.
-  const longMemories = Array.from({ length: 60 }, (_, index) => `${index} ${"x".repeat(4_000)}`);
+  const longMemories = Array.from(
+    { length: 2 * Math.ceil(AGENT_IMPORT_MAX_FILE_LENGTH / 4_000) + 1 },
+    (_, index) => `${index} ${"x".repeat(4_000)}`,
+  );
   const [split] = readGrokBotExportJson(
     JSON.stringify({
       bots: [{ name: "Example", memories: longMemories, user_facts: ["Name: Sam"] }],
@@ -417,12 +421,14 @@ it("bounds memories by the size of the document they become, not by count", () =
   const memoryText = splitPlan.memory
     .filter((item) => item.path.startsWith("MEMORY"))
     .map((item) => item.content);
-  expect(memoryText.every((text) => text.length <= 100_000)).toBe(true);
+  expect(memoryText.every((text) => text.length <= AGENT_IMPORT_MAX_FILE_LENGTH)).toBe(true);
   expect(memoryText.join("")).toBe(longMemories.map((entry) => `- ${entry}\n`).join(""));
   // Only an entry too long for a document of its own is refused.
   expect(() =>
     readGrokBotExportJson(
-      JSON.stringify({ bots: [{ name: "Example", memories: ["z".repeat(100_000)] }] }),
+      JSON.stringify({
+        bots: [{ name: "Example", memories: ["z".repeat(AGENT_IMPORT_MAX_FILE_LENGTH)] }],
+      }),
     ),
   ).toThrow(GrokBotExportError);
   // A pasted reply full of repeats is re-sent with each entry once, within the upload limit.
@@ -435,7 +441,9 @@ it("bounds memories by the size of the document they become, not by count", () =
   expect(resent.length).toBeLessThan(GROK_BOT_EXPORT_MAX_LENGTH);
   expect(readGrokBotExportJson(resent)[0]!.memories).toHaveLength(1);
   // Too many entries to fit are refused before any document is built.
-  const many = Array.from({ length: 25_001 }, (_, index) => String(index));
+  const many = Array.from({ length: AGENT_IMPORT_MAX_FILE_LENGTH / 4 + 1 }, (_, index) =>
+    String(index),
+  );
   expect(() =>
     readGrokBotExportJson(JSON.stringify({ bots: [{ name: "Example", memories: many }] })),
   ).toThrow(GrokBotExportError);

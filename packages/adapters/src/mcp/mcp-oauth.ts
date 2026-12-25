@@ -956,8 +956,8 @@ function oauthFetch(
   publicError: (error: unknown, message: string) => Error;
   /** The last answer received was a refusal of the redirect address (RFC 7591). */
   refusedRedirect: () => boolean;
-  /** The last request, when its answer was a failure. */
-  failedRequest: () => FailedOAuthRequest | undefined;
+  /** The last response refused to register a client at the discovered registration endpoint. */
+  refusedRegistration: (discovery: OAuthDiscoveryState | undefined) => boolean;
 } {
   const url = new URL(endpoint);
   const localHttp = url.protocol === "http:" && isLocalhostOrLoopbackIp(url.hostname);
@@ -1022,7 +1022,8 @@ function oauthFetch(
     fetch: recordingFetch,
     close: () => safeFetch.close(),
     refusedRedirect: () => lastRejection?.code === "invalid_redirect_uri",
-    failedRequest: () => lastFailedRequest,
+    refusedRegistration: (discovery) =>
+      refusedRegistration(lastFailedRequest, discovery, lastRejection),
     publicError: (error, message) => {
       if (error instanceof McpOAuthStoreError) return error;
       const secrets = oauthMaterialSecrets(material);
@@ -1421,7 +1422,7 @@ export class McpOAuthBroker {
         needsMcpOAuthClient(error) ||
         (!loaded.material.oauthClient &&
           !networkFetch.refusedRedirect() &&
-          refusedRegistration(networkFetch.failedRequest(), provider.discoveryState()))
+          networkFetch.refusedRegistration(provider.discoveryState()))
       )
         throw new McpOAuthClientRequiredError(server.revision);
       // A client entered by hand was registered with its own redirect; only a registration

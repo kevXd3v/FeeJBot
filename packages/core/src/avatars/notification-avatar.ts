@@ -16,10 +16,11 @@ import {
   shippedBotAvatarShapePath,
 } from "./bot-avatar-shapes.js";
 import {
+  BUNNY_BODY_PATH,
+  BUNNY_EAR_PATHS,
   LOGO_AVATAR_BODY_Y,
   LOGO_AVATAR_EYES,
   LOGO_AVATAR_VIEWBOX,
-  LOGO_BODY_PATH,
   logoAvatarEyeInk,
 } from "./logo-avatar-art.js";
 import { logoAvatarTraits } from "./logo-avatar-traits.js";
@@ -51,7 +52,7 @@ export function notificationAvatarSource(bot: {
       .map((cx) => `<ellipse cx="${cx}" cy="${cy}" rx="${width / 2}" ry="${height / 2}"/>`)
       .join("");
     viewBox = LOGO_AVATAR_VIEWBOX;
-    body = `<g transform="translate(0 ${LOGO_AVATAR_BODY_Y})"><path d="${LOGO_BODY_PATH}" fill="${fill}"/><g fill="${logoAvatarEyeInk(fill, lightTokens)}">${eyes}</g></g>`;
+    body = `<g transform="translate(0 ${LOGO_AVATAR_BODY_Y})"><path d="${BUNNY_BODY_PATH}" fill="${fill}"/>${BUNNY_EAR_PATHS.map((d) => `<path d="${d}" fill="${fill}"/>`).join("")}<circle cx="50" cy="49" r="30" fill="${fill}"/><g fill="${logoAvatarEyeInk(fill, lightTokens)}">${eyes}</g></g>`;
   } else {
     const seed = avatarIdentitySeed(bot.id);
     viewBox = ORGANIC_AVATAR_VIEWBOX;

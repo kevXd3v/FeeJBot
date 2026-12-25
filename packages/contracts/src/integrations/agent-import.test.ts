@@ -3,6 +3,8 @@ import {
   AGENT_IMPORT_MAX_FILE_LENGTH,
   AGENT_IMPORT_MAX_TOTAL_LENGTH,
   AgentImportPreviewInput,
+  GROK_BOT_EXPORT_PATH,
+  RAKAZO_BOT_EXPORT_PATH,
 } from "./agent-import.js";
 
 const accepts = (files: { path: string; content: string }[]) =>
@@ -42,6 +44,15 @@ describe("agent import files", () => {
       expect(accepts([{ path, content: "x" }]), path).toBe(false);
     }
   });
+
+  it.each([GROK_BOT_EXPORT_PATH, RAKAZO_BOT_EXPORT_PATH])(
+    "lets %s use the full import budget, but no more",
+    (path) => {
+      const content = "x".repeat(AGENT_IMPORT_MAX_TOTAL_LENGTH);
+      expect(accepts([{ path, content }])).toBe(true);
+      expect(accepts([{ path, content: `${content}x` }])).toBe(false);
+    },
+  );
 
   it("bounds file size, total size and duplicates", () => {
     expect(accepts([{ path: "a.md", content: "x".repeat(AGENT_IMPORT_MAX_FILE_LENGTH + 1) }])).toBe(

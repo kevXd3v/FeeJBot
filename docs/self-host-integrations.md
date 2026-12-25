@@ -73,6 +73,11 @@ credentials and survives **Disconnect**; switching to a different client drops t
 On first use the client is bound to the authorization server the MCP server pointed to, and Rakazo
 refuses to send it anywhere else afterwards. Replacing the client clears the binding.
 
+Some providers advertise dynamic registration but refuse public clients for a particular web
+callback. For example, Buffer can return `invalid_client_metadata` with `Invalid public MCP
+client registration request`. Use a [Buffer App Client](https://developers.buffer.com/guides/building-apps)
+with the exact FeeJ callback, or a provider-documented alternative. Finish sign-in in the browser.
+
 Other providers register clients themselves but only for redirect addresses they know, plus the
 loopback addresses desktop apps use, and refuse `<your web origin>/mcp/oauth/callback` with
 `invalid_redirect_uri`. Connect those from the desktop app: it signs in on a loopback address
@@ -165,6 +170,10 @@ anonymous callers a small hourly quota per address. If plugin previews start to 
 `PLUGIN_GITHUB_TOKEN` on the API. The token is sent only to `api.github.com`.
 Anyone who can browse or import plugins triggers requests using this token, so use only
 a classic token with no scopes to avoid granting private repo or other access.
+
+Large plugins can show a partial preview. The preview lists components skipped to stay within
+its file budget; a skill missing a companion is not installed. To import one omitted skill,
+paste the GitHub URL for its folder containing `SKILL.md` instead of the whole repository.
 
 A call on a shared mailbox is refused when the Outlook sign-in does not request the matching
 `.Shared` permission, and a connection made through Composio's default Outlook setup has been seen

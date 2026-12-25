@@ -301,6 +301,20 @@ describe("resolveMaxComputersPerUser", () => {
 });
 
 describe("ensureComputerRecord", () => {
+  it("exempts only the configured account from creating a computer at the cap", async () => {
+    vi.stubEnv("SANDBOX_MAX_COMPUTERS_PER_USER", "4");
+    vi.stubEnv("SANDBOX_UNLIMITED_COMPUTER_USER_ID", baseInput.userId);
+    try {
+      const prisma = fakePrisma(4, false);
+      await ensureComputerRecord(prisma, baseInput);
+      await expect(
+        ensureComputerRecord(prisma, { ...baseInput, userId: "another-user" }),
+      ).rejects.toBeInstanceOf(ComputerLimitError);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("enforces the cap for a new computer when the user is at the limit", async () => {
     process.env.SANDBOX_MAX_COMPUTERS_PER_USER = "2";
     const prisma = fakePrisma(2, false);

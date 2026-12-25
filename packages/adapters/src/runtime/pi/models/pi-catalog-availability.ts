@@ -1,3 +1,4 @@
+import { DEPLOYMENT_GATEWAY_PROVIDER } from "../../../models/endpoints/deployment-gateway.js";
 import type { StoredModelSecret } from "../../../models/model-secret.js";
 import { parseModelSecret } from "../../../models/model-secret.js";
 import type { PiCatalogAuth, PiCatalogEntry } from "./pi-models.js";
@@ -35,6 +36,7 @@ export function catalogModelAvailableForAuth(
   authKind: ModelCredentialAuthKind | "disconnected",
   providerAuth?: PiCatalogAuth,
 ): boolean {
+  if (provider === DEPLOYMENT_GATEWAY_PROVIDER) return false;
   if (provider !== CHATGPT_OAUTH_PROVIDER) return true;
   const usesChatGptSubscription =
     authKind === "oauth" ||

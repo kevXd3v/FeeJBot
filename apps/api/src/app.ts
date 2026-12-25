@@ -96,6 +96,7 @@ import { requestLogging } from "@rakazo/logging/hono";
 import { MarkdownMemoryStore } from "@rakazo/memory";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
+import { accountAdministration } from "./account/account-administration.js";
 import { finishStalledOrganizationDeletions } from "./account/account-deletion.js";
 import { mountAccountExportRoute } from "./account/account-export.js";
 import { mountAccountImportRoute } from "./account/account-import.js";
@@ -109,7 +110,6 @@ import {
 import { scimDirectory } from "./auth/directory-route.js";
 import { requestSessions } from "./auth/request-session.js";
 import { createAuthResponseAudit } from "./auth/security-audit.js";
-import { accountLifecycleHooks } from "./auth/session-hooks.js";
 import { isTrustedOrigin, mobileAuthOrigins } from "./auth/trusted-origins.js";
 import { mountUserDeviceRoutes } from "./auth/user-devices.js";
 import { createBillingService } from "./billing/billing.js";
@@ -162,7 +162,6 @@ import { createRouter, routerEnv } from "./router.js";
 import { handleHttpError } from "./rpc-errors.js";
 import { organizationLoginBrowser } from "./spaces/organization-login-browser.js";
 import type { SpaceDeletionDeps } from "./spaces/space-deletion.js";
-import { afterSpaceDeparture } from "./spaces/space-departure.js";
 import { cspReportRoutes } from "./telemetry/csp-report.js";
 import { monitoringRoutes } from "./telemetry/monitoring.js";
 import { mountWebhookHttpRoutes } from "./webhooks/webhook.js";
@@ -459,6 +458,14 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     prisma,
     devices: userDevices ?? new UserDevices({ prisma, forwardSecret: userDeviceSecret }),
   };
+  const administration = accountAdministration({
+    spaceDeletion: spaceDeletionDeps,
+    events,
+    billing,
+    pushTokens,
+    workActivities,
+    deviceSessions,
+  });
   const directory = await scimDirectory(prisma, env);
   const mcpAuth = await prepareMcpAuthorization(env, prisma);
   const auth = createAuth(prisma, {
@@ -467,6 +474,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     analytics,
     partnerProgram,
     passwordAuth: env.passwordAuth,
+    protectedAdminEmails: env.adminEmails,
     breachedPasswordCheck: env.breachedPasswordCheck,
     oidc: env.oidc,
     social: env.social,
@@ -496,14 +504,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
         : undefined,
     extraOrigins: [...mobileAuthOrigins(env.nodeEnv), ...env.extraAuthOrigins],
     androidAppCertFingerprints: env.passkeyAndroidCertFingerprints,
-    ...accountLifecycleHooks({
-      spaceDeletion: spaceDeletionDeps,
-      events,
-      billing,
-      pushTokens,
-      workActivities,
-      deviceSessions,
-    }),
+    ...administration.lifecycle,
   });
   const oauthTokenUpgrade = auth
     .encryptStoredOAuthTokens()
@@ -666,6 +667,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     });
 
   const routerDeps: RouterDeps = {
+    accountAdministration: administration,
     organizationLoginBrowser: await organizationLoginBrowser(env.encryptionKey),
     // The server's own screen is independent of a routine's paired-computer approval.
     userDevices: userDevicesOverride ?? userDevices,
@@ -811,19 +813,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   for (const [path, reason] of SYSTEM_CONTEXT_PATHS) {
     app.use(path, (_c, next) => runAsSystem(reason, next));
   }
-  directory?.mount(app, {
-    prisma,
-    pushTokens,
-    devices: deviceSessions,
-    events,
-    meetingCalendar,
-    afterDeparture: (actor, departure) =>
-      afterSpaceDeparture(
-        { prisma, sandbox, jobs, events, meetings, meetingCalendar },
-        actor,
-        departure,
-      ),
-  });
+  directory?.mount(app, administration.status);
   app.on(["GET", "POST"], "/api/auth/*", async (c) => {
     const path = new URL(c.req.url).pathname.replace("/api/auth", "");
     if (isBlockedAuthPath(path)) {

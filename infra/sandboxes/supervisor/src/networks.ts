@@ -21,6 +21,7 @@ import {
 } from "./context.js";
 import { computerEgressMode } from "./egress.js";
 import { withBotLifecycleLock } from "./locks.js";
+import { createNetworkFromPoolOrSubnet } from "./network-subnet.js";
 
 let dockerApiVersion: string | undefined;
 // Control and observe address the computer on its own network. A recreated
@@ -210,15 +211,16 @@ export async function reclaimComputerNetwork(container: Docker.Container, botId:
 
 export async function ensureBotNetwork(botId: string, owner: string) {
   const ensure = (ipv6: boolean) =>
-    docker
-      .createNetwork(computerNetworkCreateOptions(botId, owner, computerEgressMode, ipv6))
-      .catch(async (error) => {
-        // Existing networks and concurrent provision requests are both safe.
-        if (!/already exists/i.test(String(error))) throw error;
-        if (computerEgressMode === "restricted") {
-          await rekeyRestrictedBotNetwork(computerNetworkNameFor(botId), botId, owner);
-        }
-      });
+    createNetworkFromPoolOrSubnet(
+      docker,
+      computerNetworkCreateOptions(botId, owner, computerEgressMode, ipv6),
+    ).catch(async (error) => {
+      // Existing networks and concurrent provision requests are both safe.
+      if (!/already exists/i.test(String(error))) throw error;
+      if (computerEgressMode === "restricted") {
+        await rekeyRestrictedBotNetwork(computerNetworkNameFor(botId), botId, owner);
+      }
+    });
   return ensure(true).catch(async (error) => {
     // A daemon that cannot create the dual-stack network (Docker 26, Docker-in-Docker
     // without ip6_tables, IPv6 off in the kernel) still gets a plain IPv4 one.
@@ -269,11 +271,12 @@ async function rekeyRestrictedBotNetwork(name: string, botId: string, owner: str
   if (!info || !hasNamedBridge(info)) {
     // Restricted networks are IPv4-only (see computerNetworkCreateOptions), so
     // no IPv6 fallback is needed here.
-    await docker
-      .createNetwork(computerNetworkCreateOptions(botId, owner, "restricted"))
-      .catch((error) => {
-        if (!/already exists/i.test(String(error))) throw error;
-      });
+    await createNetworkFromPoolOrSubnet(
+      docker,
+      computerNetworkCreateOptions(botId, owner, "restricted"),
+    ).catch((error) => {
+      if (!/already exists/i.test(String(error))) throw error;
+    });
   }
   if (!hasNamedBridge(await inspect())) {
     throw new Error(`cannot restrict egress: network ${name} is missing the named bridge`);

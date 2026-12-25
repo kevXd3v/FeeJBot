@@ -102,6 +102,15 @@ describe("loadEnv", () => {
   it.each(["0", "1e3", "9007199254740991"])("rejects invalid upload limit %s", (value) => {
     expect(() => loadEnv({ ...base, MAX_UPLOAD_SIZE_MB: value })).toThrow("MAX_UPLOAD_SIZE_MB");
   });
+  it("sets a separate bot export limit and leaves attachments unchanged", () => {
+    const env = loadEnv({ ...base, RAKAZO_ADMIN_BOT_EXPORT_MAX_MB: "200" });
+    expect(env.adminBotExportMaxFileBytes).toBe(200 * 1024 * 1024);
+    expect(env.maxUploadSizeBytes).toBe(10 * 1024 * 1024);
+    expect(() => loadEnv({ ...base, RAKAZO_ADMIN_BOT_EXPORT_MAX_MB: "201" })).toThrow(
+      "RAKAZO_ADMIN_BOT_EXPORT_MAX_MB",
+    );
+  });
+
   it("keeps the 5 GiB computer save limit unless configured", () => {
     expect(loadEnv(base).workspaceSaveLimits).toEqual({
       maxBytes: 5 * 1024 ** 3,

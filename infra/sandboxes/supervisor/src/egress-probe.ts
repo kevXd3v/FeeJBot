@@ -1,5 +1,6 @@
 import { isIPv4 } from "node:net";
 import type Docker from "dockerode";
+import { createNetworkFromPoolOrSubnet } from "./network-subnet.js";
 
 /**
  * Restricted egress is enforced by host firewall rules the supervisor cannot see
@@ -89,17 +90,15 @@ function isAlreadyExists(error: unknown) {
 
 /** Throws unless host and metadata traffic is blocked and any configured DNS server answers. */
 export async function verifyRestrictedEgress(docker: Docker, image: string, dns?: string[]) {
-  await docker
-    .createNetwork({
-      Name: EGRESS_PROBE_NETWORK,
-      Driver: "bridge",
-      CheckDuplicate: true,
-      Labels: { "rakazo.egressProbe": "true" },
-      Options: { "com.docker.network.bridge.name": EGRESS_PROBE_BRIDGE },
-    })
-    .catch((error) => {
-      if (!isAlreadyExists(error)) throw error;
-    });
+  await createNetworkFromPoolOrSubnet(docker, {
+    Name: EGRESS_PROBE_NETWORK,
+    Driver: "bridge",
+    CheckDuplicate: true,
+    Labels: { "rakazo.egressProbe": "true" },
+    Options: { "com.docker.network.bridge.name": EGRESS_PROBE_BRIDGE },
+  }).catch((error) => {
+    if (!isAlreadyExists(error)) throw error;
+  });
   const network = docker.getNetwork(EGRESS_PROBE_NETWORK);
   let container: Docker.Container | undefined;
   try {

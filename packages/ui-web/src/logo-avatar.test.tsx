@@ -22,9 +22,7 @@ describe("logo-derived avatar prototype", () => {
     expect(html).toContain('data-vector-body="true"');
     expect(html).not.toContain("<image");
     expect(html).not.toContain("<filter");
-    // The two light windows contain vector gradients only, never an image or baked eyes.
-    expect([...html.matchAll(/<mask\b/g)]).toHaveLength(2);
-    expect(html).toContain("mask-type:luminance");
+    expect(html).toContain("ear-fill-");
     expect(html).not.toContain("orange-bot.png");
     expect(html).toContain("logo-avatar-gaze");
     expect(html).toContain('role="img"');

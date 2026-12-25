@@ -16,7 +16,8 @@ Pick **OpenClaw** or **Hermes**, then choose either:
 - **Choose backup**: a `.zip` or `.tar.gz` backup of that folder.
 
 The folder or backup is read on your device. Only the files the import uses are sent, and
-`.env` and `auth.json` are read only if you tick **Include API keys**.
+`.env` and `auth.json` are read only if you tick **Include API keys**. If a backup is too large,
+try **Choose folder** and select the agent's home without unrelated downloads or caches.
 
 ## From Grok Bot
 
@@ -65,7 +66,11 @@ Bot's computer and sign-ins stay in Grok Bot.
 A bot's **Export** saves its setup as a file, for instance to bring it over from another Rakazo
 server or account:
 
-1. Pick **Rakazo** and choose **Choose bot exports** for one or more export files (up to 16 MiB each).
+1. Pick **Rakazo** and choose **Choose bot exports** for one or more JSON exports (up to 64 MiB
+   each by default). Deployments may set `RAKAZO_ADMIN_BOT_EXPORT_MAX_MB=200` on the API
+   to let verified deployment admins choose a file up to 200 MiB. Only the bot setup is sent,
+   up to 4 million characters per import. If a selection exceeds that limit, import the bots
+   in smaller groups.
 2. One export opens its review. Several are listed, all ticked, as for Grok Bot: choose
    **Import**, or open one with its arrow to review it first. A chosen file that holds no export
    is listed with why, and the others still import. The list stays open until every bot in it

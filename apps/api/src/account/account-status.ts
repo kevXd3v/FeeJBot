@@ -1,5 +1,6 @@
 import type { MeetingCalendarService, PushTokenStore } from "@rakazo/adapters";
 import type { DirectoryAccountChange } from "@rakazo/auth";
+import { OPERATOR_RESET_STORAGE_PREFIX } from "@rakazo/auth";
 import type { PrismaClient, SpaceDeparture, ThreadEvents } from "@rakazo/db";
 import {
   cancelDeactivatedAccountRuns,
@@ -53,6 +54,7 @@ export async function setAccountActive(
   userId: string,
   active: boolean,
   directoryProvisioning: boolean,
+  actorUserId?: string,
 ): Promise<"changed" | "unchanged" | "directory"> {
   return runAsSystem("change an account's status", async () => {
     if (directoryProvisioning) {
@@ -69,7 +71,7 @@ export async function setAccountActive(
       where: { id: userId, deactivatedAt: active ? { not: null } : null },
       data: { deactivatedAt: active ? null : new Date() },
     });
-    await finishStatusChange(deps, userId, active, count > 0, "operator");
+    await finishStatusChange(deps, userId, active, count > 0, "operator", actorUserId);
     return count ? "changed" : "unchanged";
   });
 }
@@ -86,12 +88,13 @@ async function finishStatusChange(
   active: boolean,
   changed: boolean,
   by: "directory" | "operator",
+  actorUserId?: string,
 ) {
   if (changed)
     await recordSecurityEvent({
       type: active ? "auth.account.reactivated" : "auth.account.deactivated",
       userId,
-      metadata: { by },
+      metadata: { by, actorUserId },
     });
   if (!active) await endDeactivatedAccess(deps, userId);
   else if (changed) {
@@ -118,6 +121,10 @@ export async function endDeactivatedAccess(deps: AccountStatusDeps, userId: stri
   const { prisma } = deps;
   const steps: Array<() => Promise<unknown>> = [
     () => prisma.session.deleteMany({ where: { userId } }),
+    () =>
+      prisma.verification.deleteMany({
+        where: { value: userId, identifier: { startsWith: OPERATOR_RESET_STORAGE_PREFIX } },
+      }),
     () => revokeUserDevices(deps.devices, userId),
     () => deps.pushTokens.remove(userId),
     async () => deps.meetingCalendar?.disconnectUser(userId),

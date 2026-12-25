@@ -103,7 +103,7 @@ export const MAX_SKILL_FILES = 40;
 const OVERSIZED_FILE = "\u0000";
 /** A link or submodule is never followed; a skill that contains one does not install. */
 const UNREADABLE_FILE = "\u0001";
-/** A listed Agent Skills file that was outside the bounded catalog preview. */
+/** A listed file that was outside the bounded preview. */
 const UNFETCHED_FILE = "\u0002";
 /** A whole component (skill folder, agent, command, MCP config or manifest) that is a link. */
 const UNREADABLE_COMPONENT =
@@ -337,7 +337,7 @@ export async function fetchGitHubRepo(
       throw new Error("Plugin file is too large");
     }
     if (fetched >= maxFiles) {
-      contents.set(entry.absolutePath, catalogMode ? UNFETCHED_FILE : "");
+      contents.set(entry.absolutePath, UNFETCHED_FILE);
       return false;
     }
     fetched++;
@@ -345,19 +345,21 @@ export async function fetchGitHubRepo(
     return true;
   };
 
-  for (const entry of entries) {
+  // Read the manifest and MCP config first, then keep each skill beside its companions.
+  const priority = ({ path }: { path: string }) => {
+    if (MANIFESTS.includes(path) || path === "mcp.json" || path === ".mcp.json") return 0;
+    return path.startsWith("skills/") ? 1 : 2;
+  };
+  const ordered = hasManifest ? entries.toSorted((a, b) => priority(a) - priority(b)) : entries;
+  for (const entry of ordered) {
     const path = entry.path;
     if (singleSkillMode && isInsideNestedSkill(path)) continue;
     const standardComponent = hasManifest && isFetchedComponent(path);
     const skillDocument =
       (hasManifest && /^skills\/[^/]+\/SKILL\.md$/.test(path)) ||
       (!hasManifest && (singleSkillMode ? path === "SKILL.md" : isSkillDocumentPath(path)));
-    if (standardComponent || skillDocument) {
-      const limit = catalogMode ? MAX_CATALOG_FILES : MAX_FILES;
-      if (!addWanted(path, limit) && !catalogMode && (entry.size ?? 0) <= MAX_FILE_BYTES) {
-        throw new Error("Plugin directory has too many files");
-      }
-    }
+    if (standardComponent || skillDocument)
+      addWanted(path, catalogMode ? MAX_CATALOG_FILES : MAX_FILES);
   }
   const download = async (paths: readonly string[]) => {
     const queue = [...paths];
@@ -456,6 +458,8 @@ function companionRefusal(
   if (companions.some(([, text]) => text === UNREADABLE_FILE))
     return "Skills with links or submodules are not supported";
   if (companions.some(([, text]) => text === OVERSIZED_FILE)) return "Skill files are too large";
+  if (companions.some(([, text]) => text === UNFETCHED_FILE))
+    return "Skill files exceed the plugin preview budget; try the individual skill's GitHub folder";
   const bytes = companions.reduce((sum, [, text]) => sum + Buffer.byteLength(text), 0);
   if (bytes > maxBytes) return "Skill files are too large";
   return null;
@@ -558,6 +562,14 @@ function collectAgents(
   const out: PluginSkillEntry[] = [];
   for (const [path, content] of files) {
     if (!AGENT_FILE.test(path)) continue;
+    if (content === UNFETCHED_FILE) {
+      skipped.push({
+        kind: "skill_invalid",
+        name: path,
+        reason: "Plugin preview file limit reached",
+      });
+      continue;
+    }
     const parsed = parseSkillMd(content);
     if ("error" in parsed) {
       skipped.push({ kind: "skill_invalid", name: path, reason: parsed.error });
@@ -589,6 +601,14 @@ function collectCommands(
     const name = COMMAND_FILE.exec(path)?.[1];
     // A command named like one of the plugin's skills repeats it.
     if (!name || names.has(name.toLowerCase())) continue;
+    if (content === UNFETCHED_FILE) {
+      skipped.push({
+        kind: "skill_invalid",
+        name: path,
+        reason: "Plugin preview file limit reached",
+      });
+      continue;
+    }
     const front = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(content);
     const parsed = front
       ? parseSkillMd(`---\nname: ${name}\n${front[1]}\n---\n${content.slice(front[0].length)}`)

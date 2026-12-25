@@ -20,16 +20,23 @@ export function needsMcpOAuthClient(error: unknown, depth = 0): boolean {
 
 export type FailedOAuthRequest = { href: string; method: string; status: number };
 
-/** Whether the authorization server turned away our client registration as not allowed
- * (401 or 403 at its registration endpoint): it accepts only clients registered with it
- * out of band, so the user must enter one. */
+/** Whether the authorization server specifically rejected dynamic client registration. */
 export function refusedRegistration(
   failed: FailedOAuthRequest | undefined,
   discovery: OAuthDiscoveryState | undefined,
+  rejection?: { code: string; description: string },
 ): boolean {
-  if (failed?.method !== "POST" || (failed.status !== 401 && failed.status !== 403)) return false;
   const endpoint = discovery?.authorizationServerMetadata?.registration_endpoint;
-  return endpoint !== undefined && new URL(endpoint).href === failed.href;
+  if (failed?.method !== "POST" || !endpoint || new URL(endpoint).href !== failed.href)
+    return false;
+  if (failed.status === 401 || failed.status === 403) return true;
+  // Buffer advertises registration but returns this 400 for public clients it will not register.
+  // A generic invalid_client_metadata can mean a malformed request; do not mask it.
+  return (
+    failed.status === 400 &&
+    rejection?.code === "invalid_client_metadata" &&
+    /^invalid public mcp client registration request\.?$/i.test(rejection.description.trim())
+  );
 }
 
 /** A health observation to persist on an MCP server row. `checkedAt` defaults to now. */

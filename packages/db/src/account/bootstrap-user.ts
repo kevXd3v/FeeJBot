@@ -95,7 +95,7 @@ export async function createOrganizationWithDefaultSpace(
 
 /** Provision a personal workspace. Signup never grants deployment administration. */
 export async function bootstrapUserSpace(
-  prisma: PrismaClient,
+  prisma: OrganizationClient & Pick<PrismaClient, "deploymentSettings">,
   user: { id: string },
 ): Promise<{ spaceId: string }> {
   // Concurrent bootstraps for the same user (e.g. overlapping first phone inbounds) share the slug.

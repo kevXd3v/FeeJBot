@@ -6,15 +6,18 @@ import { BOT_TEMPLATE_IMPORT_KEY_PREFIX } from "../bots/bot-template.js";
 import { ComputerModeSchema } from "../computers/computer.js";
 import { AgentImportStatusSchema } from "./agent-import-setup.js";
 
+/** Ceiling for a larger on-device export read; not an HTTP upload allowance. */
+export const AGENT_IMPORT_MAX_RAW_EXPORT_BYTES = 200 * 1024 * 1024;
 export const AGENT_IMPORT_MAX_FILES = 500;
-export const AGENT_IMPORT_MAX_FILE_LENGTH = 100_000;
+// A single Markdown or settings file still fits the archive reader's 1 MiB byte budget.
+export const AGENT_IMPORT_MAX_FILE_LENGTH = 250_000;
 export const AGENT_IMPORT_MAX_TOTAL_LENGTH = 4_000_000;
 export const AGENT_IMPORT_MAX_PATH_LENGTH = 300;
 /** The one path a Grok Bot import sends: the chosen Bot's export, rewritten as JSON. */
 export const GROK_BOT_EXPORT_PATH = "grok-bot-export.json";
-/** A Bot with many full-text skills writes more than one Markdown file may hold. */
-export const GROK_BOT_EXPORT_MAX_LENGTH = 1_000_000;
-/** The one path a Rakazo bot import sends: the chosen export, without what stays behind. */
+/** A single structured bot export can use the whole import budget, like a batch. */
+export const GROK_BOT_EXPORT_MAX_LENGTH = AGENT_IMPORT_MAX_TOTAL_LENGTH;
+/** The one path a FeeJ bot import sends: the chosen export, without what stays behind. */
 export const RAKAZO_BOT_EXPORT_PATH = "rakazo-bot-export.json";
 const EXPORT_PATHS: ReadonlySet<string> = new Set([GROK_BOT_EXPORT_PATH, RAKAZO_BOT_EXPORT_PATH]);
 
@@ -95,7 +98,7 @@ export const AgentImportSourceSchema = z.enum([
 export type AgentImportSource = z.infer<typeof AgentImportSourceSchema>;
 
 /**
- * Why an item may not work in Rakazo. Items with a warning start unticked;
+ * Why an item may not work in FeeJ. Items with a warning start unticked;
  * `unsupported_command` cannot run at all and cannot be selected.
  */
 export const AgentImportWarningSchema = z.enum([
@@ -213,7 +216,7 @@ export const AgentImportSkipReasonSchema = z.enum([
   "reconnect",
   /** Text that looks like it holds a key, with no box to tick it by. */
   "contains_key",
-  /** Kept by the bot it was exported from: a Rakazo bot's workspace files and chat history. */
+  /** Kept by the bot it was exported from: a FeeJ bot's workspace files and chat history. */
   "not_copied",
 ]);
 export type AgentImportSkipReason = z.infer<typeof AgentImportSkipReasonSchema>;

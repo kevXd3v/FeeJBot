@@ -9,6 +9,7 @@ import {
   absoluteHttpOrigin,
   apnsVoipConfig,
   autoReviewMinConfidence,
+  deploymentGateway,
   deploymentLabsFromEnv,
   inboundOrigin,
   liveModelCatalogEnabled,
@@ -26,7 +27,12 @@ import {
 import type { OidcConfig, SocialAuthConfig } from "@rakazo/auth";
 import { oidcAuthorizationParams, socialAuthFromFields } from "@rakazo/auth";
 import type { LabFeature, MinimumClientBuilds, NavLink } from "@rakazo/contracts";
-import { isPrivateNetworkHost, parseMinimumClientBuilds, parseNavLinks } from "@rakazo/contracts";
+import {
+  AGENT_IMPORT_MAX_RAW_EXPORT_BYTES,
+  isPrivateNetworkHost,
+  parseMinimumClientBuilds,
+  parseNavLinks,
+} from "@rakazo/contracts";
 import { parseCrispWebsiteId } from "@rakazo/contracts/content-security-policy";
 import {
   attachmentCountFromEnv,
@@ -105,12 +111,14 @@ export interface AppEnv extends MessagingEnvironmentValues {
   /** Verified accounts that review plugin submissions, add stdio MCP servers, and grant access
    * (RAKAZO_ADMIN_EMAILS), lowercased. */
   adminEmails: string[];
+  accountAdminEmails?: string[];
   /** Codes an account owner redeems once for free credits (CREDIT_CODES), keyed by code. */
   creditCodes: Map<string, CreditCode>;
   phoneCallsEnabled: boolean;
   phoneCallRingSeconds: number;
   phoneCallCooldownMinutes: number;
   maxUploadSizeBytes: number;
+  adminBotExportMaxFileBytes?: number;
   /** What one computer save may copy; the worker reads the same setting. */
   workspaceSaveLimits: WorkspaceExportLimits;
   maxAttachmentsPerMessage: number;
@@ -297,6 +305,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
   const webOrigin = webOriginFromEnv(source);
   const sandboxProvider = resolveSandboxProvider(source);
   const cloudAgentProvider = resolveCloudAgentProvider(source);
+  deploymentGateway(source);
   const deploymentModel = resolveDeploymentModel(source);
   let sandboxOptions: SandboxProviderOptions | undefined;
   return {
@@ -337,9 +346,13 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     computerSettingsEnabled: source.COMPUTER_SETTINGS_ENABLED === "true",
     navLinks: parseNavLinks(source.RAKAZO_NAV_LINKS),
     adminEmails: list(source.RAKAZO_ADMIN_EMAILS).map((email) => email.toLowerCase()),
+    accountAdminEmails: list(source.RAKAZO_ACCOUNT_ADMIN_EMAILS).map((email) =>
+      email.toLowerCase(),
+    ),
     creditCodes: parseCreditCodes(source.CREDIT_CODES),
     ...phoneCallSettings(source),
     maxUploadSizeBytes: uploadSizeFromEnv(source),
+    adminBotExportMaxFileBytes: adminBotExportLimit(source.RAKAZO_ADMIN_BOT_EXPORT_MAX_MB),
     workspaceSaveLimits: workspaceSaveLimits(source),
     maxAttachmentsPerMessage: attachmentCountFromEnv(source),
     deploymentVoice: deploymentVoiceFromEnv(
@@ -497,6 +510,15 @@ function applePrivateKey(source: NodeJS.ProcessEnv): string | undefined {
   } catch (cause) {
     throw new Error("APPLE_PRIVATE_KEY_FILE could not be read", { cause });
   }
+}
+
+function adminBotExportLimit(value: string | undefined): number | undefined {
+  const raw = optional(value);
+  if (!raw) return undefined;
+  const bytes = Number(raw) * 1024 * 1024;
+  if (!/^[1-9][0-9]{0,2}$/.test(raw) || bytes > AGENT_IMPORT_MAX_RAW_EXPORT_BYTES)
+    throw new Error("RAKAZO_ADMIN_BOT_EXPORT_MAX_MB must be an integer from 1 to 200 MiB");
+  return bytes;
 }
 
 function optional(value: string | undefined): string | undefined {

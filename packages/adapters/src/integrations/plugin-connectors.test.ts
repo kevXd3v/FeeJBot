@@ -646,6 +646,52 @@ describe("GitHub acquisition", () => {
     });
     expect(read.mock.calls.map(([url]) => url).join(" ")).not.toContain("unmentioned.md");
   });
+  it("previews a large plugin without downloading or installing incomplete components", async () => {
+    const documents: Record<string, string> = {
+      "plugin.json": JSON.stringify(manifest),
+      "mcp.json": JSON.stringify({
+        $schema: schema.replace("plugin.schema", "mcp.schema"),
+        mcpServers: { notes: { type: "streamable-http", url: "https://notes.example.test/mcp" } },
+      }),
+      "skills/zz-cut/SKILL.md":
+        "---\nname: zz-cut\ndescription: Cut skill\n---\n\nRead notes.md.\n",
+      "skills/zz-cut/notes.md": "A required reference.",
+      "commands/extra.md": "A template that is outside the preview budget.",
+    };
+    for (let i = 0; i < 197; i++) {
+      const name = `skill-${i}`;
+      documents[`skills/${name}/SKILL.md`] =
+        `---\nname: ${name}\ndescription: Skill ${i}\n---\n\nSteps.\n`;
+    }
+    const tree = Object.keys(documents).map((path) => ({ path, type: "blob", mode: "100644" }));
+    const read = vi.fn(async (url: string) => {
+      if (url.includes("/commits?"))
+        return JSON.stringify([{ sha: SHA, commit: { tree: { sha: TREE } } }]);
+      if (url.includes("/git/trees/")) return JSON.stringify({ tree, truncated: false });
+      const file = documents[url.split(`/${SHA}/`)[1]!];
+      if (file === undefined) throw new Error(`Unexpected fixture URL: ${url}`);
+      return file;
+    });
+    const preview = await previewPluginInstall({
+      source: "https://github.com/example/large-plugin",
+      fetcher: (source, signal) => fetchGitHubRepo(source, signal, read),
+    });
+
+    expect(preview.skills).toHaveLength(197);
+    expect(preview.mcpServers).toMatchObject([{ endpoint: "https://notes.example.test/mcp" }]);
+    expect(preview.skipped).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: "zz-cut", reason: expect.stringContaining("budget") }),
+        expect.objectContaining({ name: "commands/extra.md" }),
+      ]),
+    );
+    const fileReads = read.mock.calls.filter(([url]) => url.includes("raw.githubusercontent.com"));
+    expect(fileReads).toHaveLength(200);
+    expect(fileReads.some(([url]) => url.endsWith("notes.md") || url.endsWith("extra.md"))).toBe(
+      false,
+    );
+  });
+
   it("previews an individual skill folder and includes its text resources", async () => {
     const tree = [
       { path: "catalog/one/SKILL.md", type: "blob", mode: "100644", size: 90 },

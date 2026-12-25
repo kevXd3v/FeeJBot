@@ -1,13 +1,12 @@
-import {
-  LOGO_BODY_PATH,
-  LOGO_LEFT_HAND_PATH,
-  LOGO_RIGHT_HAND_PATH,
-  LOGO_AVATAR_LIGHTING as lighting,
-  logoAvatarPaint,
-} from "@rakazo/core";
+import { BUNNY_BODY_PATH, BUNNY_EAR_PATHS, logoAvatarPaint } from "@rakazo/core";
 import { memo } from "react";
 
-/** Fully vector body. The photographic grain is intentionally simplified. */
+/**
+ * FeeJ's bunny. Replaces the upstream mascot's body with a rabbit: two tall ears, a round
+ * head, a plump body and small feet, in the same palette colour the identity resolves to,
+ * with the same lighting so blink, gaze and task cues (which are drawn by LogoAvatar outside
+ * this component at the original eye positions) keep working untouched.
+ */
 export const LogoAvatarBody = memo(function LogoAvatarBody({
   id,
   color,
@@ -21,189 +20,95 @@ export const LogoAvatarBody = memo(function LogoAvatarBody({
   return (
     <g className="logo-avatar-art">
       <defs>
-        <clipPath id={`body-clip-${id}`}>
-          <path d={LOGO_BODY_PATH} />
-        </clipPath>
-        <radialGradient id={`body-fill-${id}`} {...lighting.body}>
+        <radialGradient id={`body-fill-${id}`} cx="0.5" cy="0.3" r="0.75">
           <stop stopColor={paint.base} />
-          <stop offset=".48" stopColor={paint.base} />
+          <stop offset="0.55" stopColor={paint.base} />
           <stop offset="1" stopColor={paint.edge} />
         </radialGradient>
-        <radialGradient id={`body-shade-${id}`} {...lighting.flank}>
-          <stop stopColor={paint.flank} stopOpacity=".94" />
-          <stop offset=".4" stopColor={paint.flank} stopOpacity=".94" />
-          <stop offset=".65" stopColor={paint.flank} stopOpacity=".76" />
-          <stop offset=".85" stopColor={paint.flank} stopOpacity=".22" />
-          <stop offset="1" stopColor={paint.flank} stopOpacity="0" />
-        </radialGradient>
-        <radialGradient
-          id={`body-light-${id}`}
-          gradientUnits={lighting.crown.gradientUnits}
-          cx={lighting.crown.cx}
-          cy={lighting.crown.cy}
-          r={lighting.crown.r}
-          gradientTransform={lighting.crown.gradientTransform}
-        >
-          <stop stopColor="white" stopOpacity={lighting.crown.peak} />
-          <stop offset=".4" stopColor="white" stopOpacity={lighting.crown.shoulder} />
-          <stop offset="1" stopColor="white" stopOpacity="0" />
-        </radialGradient>
-        <radialGradient id={`hand-left-${id}`} {...lighting.leftHand}>
+        <radialGradient id={`head-fill-${id}`} cx="0.5" cy="0.35" r="0.7">
           <stop stopColor={paint.base} />
-          <stop offset=".28" stopColor={paint.base} />
-          <stop offset="1" stopColor={paint.shadow} />
+          <stop offset="0.6" stopColor={paint.base} />
+          <stop offset="1" stopColor={paint.edge} />
         </radialGradient>
-        <radialGradient id={`hand-right-${id}`} {...lighting.rightHand}>
-          <stop stopColor={paint.base} />
-          <stop offset=".28" stopColor={paint.base} />
-          <stop offset="1" stopColor={paint.shadow} />
-        </radialGradient>
-        <radialGradient
-          id={`hand-left-light-${id}`}
-          {...lighting.leftHand}
-          r={lighting.handLight.radius}
-        >
-          <stop stopColor="white" stopOpacity={lighting.handLight.leftPeak} />
+        <linearGradient id={`ear-fill-${id}`} x1="0" y1="0" x2="0" y2="1">
+          <stop stopColor={paint.edge} />
+          <stop offset="0.35" stopColor={paint.base} />
+          <stop offset="1" stopColor={paint.base} />
+        </linearGradient>
+        <radialGradient id={`crown-light-${id}`} cx="0.5" cy="0.5" r="0.5">
+          <stop stopColor="white" stopOpacity="0.38" />
           <stop offset="1" stopColor="white" stopOpacity="0" />
         </radialGradient>
-        <radialGradient
-          id={`hand-right-light-${id}`}
-          {...lighting.rightHand}
-          r={lighting.handLight.radius}
-        >
-          <stop stopColor="white" stopOpacity={lighting.handLight.rightPeak} />
-          <stop offset="1" stopColor="white" stopOpacity="0" />
-        </radialGradient>
-        <radialGradient id={`hand-left-shadow-${id}`} {...lighting.leftContact}>
-          <stop stopColor={paint.contact} stopOpacity=".72" />
-          <stop offset=".45" stopColor={paint.contact} stopOpacity=".64" />
-          <stop offset=".65" stopColor={paint.contact} stopOpacity=".3" />
-          <stop offset=".9" stopColor={paint.contact} stopOpacity=".04" />
+        <radialGradient id={`contact-shadow-${id}`} cx="0.5" cy="0.5" r="0.5">
+          <stop stopColor={paint.contact} stopOpacity="0.55" />
           <stop offset="1" stopColor={paint.contact} stopOpacity="0" />
         </radialGradient>
-        <radialGradient id={`hand-right-shadow-${id}`} {...lighting.rightContact}>
-          <stop stopColor={paint.contact} stopOpacity=".72" />
-          <stop offset=".45" stopColor={paint.contact} stopOpacity=".64" />
-          <stop offset=".65" stopColor={paint.contact} stopOpacity=".3" />
-          <stop offset=".9" stopColor={paint.contact} stopOpacity=".04" />
-          <stop offset="1" stopColor={paint.contact} stopOpacity="0" />
-        </radialGradient>
-        <linearGradient
-          id={`rim-direction-${id}`}
-          gradientUnits="userSpaceOnUse"
-          x1="0"
-          y1="0"
-          x2="100"
-          y2="0"
-        >
-          <stop stopColor="white" stopOpacity=".25" />
-          <stop offset=".5" stopColor="white" stopOpacity=".72" />
-          <stop offset="1" stopColor="white" />
-        </linearGradient>
-        <linearGradient
-          id={`rim-lower-fade-${id}`}
-          gradientUnits="userSpaceOnUse"
-          x1="0"
-          y1="0"
-          x2="0"
-          y2="100"
-        >
-          <stop stopColor="white" stopOpacity="0" />
-          <stop offset=".36" stopColor="white" stopOpacity="0" />
-          <stop offset=".58" stopColor="white" />
-          <stop offset="1" stopColor="white" />
-        </linearGradient>
-        <linearGradient
-          id={`rim-upper-cut-${id}`}
-          gradientUnits="userSpaceOnUse"
-          x1="0"
-          y1="0"
-          x2="0"
-          y2="100"
-        >
-          <stop stopColor="black" stopOpacity="0" />
-          <stop offset=".36" stopColor="black" stopOpacity="0" />
-          <stop offset=".58" stopColor="black" />
-          <stop offset="1" stopColor="black" />
-        </linearGradient>
-        <mask
-          id={`rim-upper-mask-${id}`}
-          maskUnits="userSpaceOnUse"
-          style={{ maskType: "luminance" }}
-          x="0"
-          y="0"
-          width="100"
-          height="110"
-        >
-          <rect width="100" height="110" fill={`url(#rim-direction-${id})`} />
-          <rect width="100" height="110" fill={`url(#rim-upper-cut-${id})`} />
-          <rect width="100" height="110" fill={`url(#rim-left-trim-${id})`} />
-        </mask>
-        <mask
-          id={`rim-lower-mask-${id}`}
-          maskUnits="userSpaceOnUse"
-          style={{ maskType: "luminance" }}
-          x="0"
-          y="0"
-          width="100"
-          height="110"
-        >
-          <rect width="100" height="110" fill={`url(#rim-lower-fade-${id})`} />
-        </mask>
-        <radialGradient id={`rim-left-trim-${id}`} {...lighting.rimLeftTrim}>
-          <stop stopColor="black" stopOpacity=".6" />
-          <stop offset=".9" stopColor="black" stopOpacity=".6" />
-          <stop offset=".94" stopColor="black" stopOpacity=".5" />
-          <stop offset=".965" stopColor="black" stopOpacity="0" />
-          <stop offset="1" stopColor="black" stopOpacity="0" />
-        </radialGradient>
-        <radialGradient id={`rim-upper-${id}`} {...lighting.rimUpper}>
-          <stop stopColor={paint.rim} stopOpacity="0" />
-          <stop offset=".818" stopColor={paint.rim} stopOpacity="0" />
-          <stop offset=".855" stopColor={paint.rim} stopOpacity=".035" />
-          <stop offset=".882" stopColor={paint.rim} stopOpacity=".14" />
-          <stop offset=".9" stopColor={paint.rim} stopOpacity=".42" />
-          <stop offset=".918" stopColor={paint.rim} stopOpacity=".53" />
-          <stop offset=".941" stopColor={paint.rim} stopOpacity=".2" />
-          <stop offset=".973" stopColor={paint.rim} stopOpacity="0" />
-          <stop offset="1" stopColor={paint.rim} stopOpacity="0" />
-        </radialGradient>
-        {(["Left", "Right"] as const).map((side) => (
-          <radialGradient
-            key={side}
-            id={`rim-${side.toLowerCase()}-${id}`}
-            {...lighting[side === "Left" ? "rimLeft" : "rimRight"]}
-          >
-            <stop stopColor={paint.rim} stopOpacity="0" />
-            <stop offset=".873" stopColor={paint.rim} stopOpacity="0" />
-            <stop offset=".891" stopColor={paint.rim} stopOpacity={side === "Left" ? 0.22 : 0.46} />
-            <stop offset=".912" stopColor={paint.rim} stopOpacity={side === "Left" ? 0.22 : 0.46} />
-            <stop offset=".93" stopColor={paint.rim} stopOpacity={side === "Left" ? 0.1 : 0.2} />
-            <stop offset=".955" stopColor={paint.rim} stopOpacity="0" />
-            <stop offset="1" stopColor={paint.rim} stopOpacity="0" />
-          </radialGradient>
-        ))}
       </defs>
-      <path d={LOGO_BODY_PATH} fill={`url(#body-fill-${id})`} />
-      <path d={LOGO_BODY_PATH} fill={`url(#body-shade-${id})`} />
-      <path d={LOGO_BODY_PATH} fill={`url(#body-light-${id})`} />
-      <g clipPath={`url(#body-clip-${id})`}>
+
+      {/* Ears: tall, rounded, slightly splayed. */}
+      <g>
         <path
-          d={LOGO_BODY_PATH}
-          fill={`url(#rim-upper-${id})`}
-          mask={`url(#rim-upper-mask-${id})`}
+          d={BUNNY_EAR_PATHS[0]}
+          fill={`url(#ear-fill-${id})`}
+          stroke={paint.shadow}
+          strokeOpacity="0.35"
+          strokeWidth="0.8"
         />
-        <g mask={`url(#rim-lower-mask-${id})`}>
-          <path d={LOGO_BODY_PATH} fill={`url(#rim-left-${id})`} />
-          <path d={LOGO_BODY_PATH} fill={`url(#rim-right-${id})`} />
-        </g>
-        <path d={LOGO_BODY_PATH} fill={`url(#hand-left-shadow-${id})`} />
-        <path d={LOGO_BODY_PATH} fill={`url(#hand-right-shadow-${id})`} />
-        <path d={LOGO_LEFT_HAND_PATH} fill={`url(#hand-left-${id})`} />
-        <path d={LOGO_RIGHT_HAND_PATH} fill={`url(#hand-right-${id})`} />
-        <path d={LOGO_LEFT_HAND_PATH} fill={`url(#hand-left-light-${id})`} />
-        <path d={LOGO_RIGHT_HAND_PATH} fill={`url(#hand-right-light-${id})`} />
+        <path
+          d={BUNNY_EAR_PATHS[1]}
+          fill={`url(#ear-fill-${id})`}
+          stroke={paint.shadow}
+          strokeOpacity="0.35"
+          strokeWidth="0.8"
+        />
+        {/* Inner ears */}
+        <path
+          d="M31.5 40C25.5 28 25.5 12 30.5 11C35 10.5 36 25 36 40Z"
+          fill={paint.light}
+          opacity="0.9"
+        />
+        <path
+          d="M68.5 40C74.5 28 74.5 12 69.5 11C65 10.5 64 25 64 40Z"
+          fill={paint.light}
+          opacity="0.9"
+        />
       </g>
+
+      {/* Body */}
+      <path d={BUNNY_BODY_PATH} fill={`url(#body-fill-${id})`} />
+      {/* Belly highlight */}
+      <ellipse cx="50" cy="92" rx="16" ry="12" fill={paint.light} opacity="0.7" />
+      {/* Feet */}
+      <ellipse cx="34" cy="99" rx="9" ry="4.5" fill={paint.shadow} opacity="0.9" />
+      <ellipse cx="66" cy="99" rx="9" ry="4.5" fill={paint.shadow} opacity="0.9" />
+
+      {/* Head: wide circle that contains the eyes at (40.5,49) and (59.5,49) in this layer. */}
+      <circle cx="50" cy="49" r="30" fill={`url(#head-fill-${id})`} />
+      <ellipse cx="50" cy="36" rx="18" ry="9" fill={`url(#crown-light-${id})`} />
+
+      {/* Cheeks */}
+      <ellipse cx="29" cy="58" rx="6.5" ry="4" fill={paint.rim} opacity="0.85" />
+      <ellipse cx="71" cy="58" rx="6.5" ry="4" fill={paint.rim} opacity="0.85" />
+
+      {/* Nose + mouth */}
+      <path d="M47 54H53L50 58Z" fill={paint.shadow} opacity="0.9" />
+      <path
+        d="M50 58V61M50 61C47 64 44 62 43 60M50 61C53 64 56 62 57 60"
+        fill="none"
+        stroke={paint.shadow}
+        strokeOpacity="0.8"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+      />
+
+      {/* Whiskers */}
+      <g stroke={paint.shadow} strokeOpacity="0.5" strokeWidth="0.9" strokeLinecap="round">
+        <path d="M22 52L9 49M22 56L10 57" />
+        <path d="M78 52L91 49M78 56L90 57" />
+      </g>
+
+      {/* Ground shadow */}
+      <ellipse cx="50" cy="100" rx="30" ry="3" fill={`url(#contact-shadow-${id})`} />
     </g>
   );
 });

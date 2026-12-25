@@ -353,7 +353,7 @@ export function GeneralSettingsPanels({
                     <Trans>Original</Trans>
                   </ToggleGroupItem>
                   <ToggleGroupItem value="rakazo">
-                    <Trans>Rakazo</Trans>
+                    <Trans>FeeJ</Trans>
                   </ToggleGroupItem>
                 </ToggleGroup>
                 {botStyleError ? (

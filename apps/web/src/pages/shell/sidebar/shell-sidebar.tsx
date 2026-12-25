@@ -85,6 +85,7 @@ export function ShellSidebar({
   user,
   boardEnabled,
   navLinks,
+  administrationHref,
   openSettings,
   openIntegrations,
   openSkills,
@@ -117,6 +118,7 @@ export function ShellSidebar({
   user: User | undefined;
   boardEnabled: boolean;
   navLinks: NavLink[];
+  administrationHref?: "/admin";
   openSettings: (section: SettingsSection) => void;
   openIntegrations: () => void;
   openSkills: () => void;
@@ -320,6 +322,7 @@ export function ShellSidebar({
           user={user}
           boardEnabled={boardEnabled}
           navLinks={navLinks}
+          administrationHref={administrationHref}
           closeMobileSidebar={() => setMobileOpen(false)}
           navigate={navigate}
           openSettings={openSettings}
@@ -338,6 +341,7 @@ function ShellSidebarFooter({
   user,
   boardEnabled,
   navLinks,
+  administrationHref,
   closeMobileSidebar,
   navigate,
   openSettings,
@@ -350,6 +354,7 @@ function ShellSidebarFooter({
   user: User | undefined;
   boardEnabled: boolean;
   navLinks: NavLink[];
+  administrationHref?: "/admin";
   closeMobileSidebar: () => void;
   navigate: (path: string) => void;
   openSettings: (section: SettingsSection) => void;
@@ -443,6 +448,15 @@ function ShellSidebarFooter({
           setMenuOpen(false);
           openSettings("general");
         }}
+        onAdministration={
+          administrationHref
+            ? () => {
+                setMenuOpen(false);
+                closeMobileSidebar();
+                navigate(administrationHref);
+              }
+            : undefined
+        }
         usage={usage}
         onUsage={() => {
           setMenuOpen(false);

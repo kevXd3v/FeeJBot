@@ -22,7 +22,7 @@ change server configuration:
   email is verified. They review plugin submissions, add stdio MCP servers
   ([integrations](self-host-integrations.md)), choose the model for everyone
   ([models](self-host-models.md#default-for-everyone)), and, on deployments that sell model
-  credits, give free access at `/admin/access`. Nothing else.
+  credits, give free access at `/admin/access`. Account administration is a separate opt-in.
 - **Organization admins** manage the members of their own organization
   ([Set up a team](#set-up-a-team)). They have no rights over the server or other organizations.
 
@@ -30,6 +30,26 @@ A free-access grant names an email and gives up to $1,000 of model credits, up t
 months, or both. Whoever owns an organization with that verified email receives it the next time they
 open the app, whether they signed up before or after the grant. A grant can be revoked until it is
 received.
+
+## Private account administration
+
+Set `RAKAZO_ACCOUNT_ADMIN_EMAILS` to the addresses of the server admins allowed to manage
+accounts from **Account menu → Administration → Users**. Both allowlists must include the
+verified address. The setting is off by default. Keep `SIGNUPS_ENABLED=false` for invite-only
+deployments; the public form cannot create accounts.
+
+A verified administrator confirms their identity before creating an account or changing one.
+Use a recipient address you have verified. Share the single-use password setup link privately:
+it expires after 30 minutes. Reissuing the link revokes the previous one. There is no shared
+default password. Password-based provisioning requires password authentication to be enabled.
+
+The Users page can search all deployment accounts, end their sessions, deactivate, reactivate,
+or permanently delete a deactivated account. Confirm permanent deletion by typing the account's
+email. Deactivation removes memberships in other people's Spaces; reactivation does not restore
+them. An account cannot be deleted while it owns an organization with other members. The
+web controls do not modify deployment administrators or directory-managed accounts. Team and
+Space membership still belong in organization and Space settings. Host commands, credential
+files and Docker configuration cannot be edited from this page.
 
 ## Set up a team
 

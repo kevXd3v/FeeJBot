@@ -9,9 +9,11 @@ export async function isAdmin(deps: AdminDeps, userId: string): Promise<boolean>
   if (admins.length === 0) return false;
   const user = await deps.prisma.user.findUnique({
     where: { id: userId },
-    select: { email: true, emailVerified: true },
+    select: { email: true, emailVerified: true, deactivatedAt: true },
   });
-  return Boolean(user?.emailVerified && admins.includes(user.email.toLowerCase()));
+  return Boolean(
+    user?.emailVerified && !user.deactivatedAt && admins.includes(user.email.toLowerCase()),
+  );
 }
 
 export async function requireAdmin(deps: AdminDeps, userId: string): Promise<void> {

@@ -8,6 +8,7 @@ import {
   codexLiveListsModel,
   compatibleEndpointPreset,
   compatibleThinkingLevels,
+  DEPLOYMENT_GATEWAY_PROVIDER,
   dataRetentionForConnect,
   defaultCatalogModelId,
   enabledOpenAiCompatibleModelIds,
@@ -148,6 +149,9 @@ export async function prepareModelCredential(
 ) {
   throwIfAborted(input.signal);
   assertModelProviderAllowed(input.provider);
+  if (canonicalPiProviderId(input.provider) === DEPLOYMENT_GATEWAY_PROVIDER) {
+    throw new ORPCError("FORBIDDEN", { message: "Manage this gateway in Administration" });
+  }
   const parsedSecret = parseModelSecret(input.plaintext);
   const requestedModelId = usableModelId(input.modelId);
   const resolvedCodexModelId =

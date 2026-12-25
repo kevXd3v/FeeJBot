@@ -33,6 +33,7 @@ export function signInNext(next: string | null): string | null {
   if (
     next === "/integrations/setup" ||
     next === "/admin" ||
+    next === "/admin/users" ||
     next === "/admin/plugins" ||
     next === "/admin/access" ||
     next === "/admin/defaults" ||

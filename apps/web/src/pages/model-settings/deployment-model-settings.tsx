@@ -18,7 +18,12 @@ import { errorText } from "../../lib/query/user-error";
 type Draft = { provider: string; modelId: string; apiKey: string };
 
 function draftFrom(settings: Settings): Draft {
-  return { provider: settings.provider ?? "", modelId: settings.modelId ?? "", apiKey: "" };
+  const suggested = settings.providers.find((entry) => entry.id === settings.suggestedProvider);
+  return {
+    provider: settings.provider ?? suggested?.id ?? "",
+    modelId: settings.modelId ?? suggested?.models[0]?.id ?? "",
+    apiKey: "",
+  };
 }
 
 /**

@@ -14,6 +14,7 @@ import { resolveModelAuth } from "./models/pi-oauth.js";
 import { OPENAI_COMPATIBLE_PROVIDER_ID } from "./models/pi-openai-compatible-provider.js";
 import {
   acceptedReasoningEfforts,
+  createRuntimeModels,
   modelsForRequest,
   resolveRuntimeModel,
 } from "./pi-runtime-models.js";
@@ -25,6 +26,62 @@ function requestModel(id: string, baseUrl: string): Pick<AgentRunRequest, "model
 }
 
 describe("request model catalogs", () => {
+  it("streams auto to the configured deployment gateway using the supplied key", async () => {
+    vi.stubEnv(
+      "RAKAZO_DEPLOYMENT_GATEWAY",
+      JSON.stringify({
+        name: "Test gateway",
+        baseUrl: "https://gateway.example.com/v1",
+        modelId: "auto",
+      }),
+    );
+    try {
+      const models = createRuntimeModels();
+      const provider = "deployment-gateway";
+      const model = models.getModel(provider, "auto")!;
+      expect(model.baseUrl).toBe("https://gateway.example.com/v1");
+      const reply = {
+        id: "local-fixture",
+        object: "chat.completion.chunk",
+        created: 0,
+        model: "auto",
+        choices: [
+          {
+            index: 0,
+            delta: { role: "assistant", content: "Fixture reply." },
+            finish_reason: "stop",
+          },
+        ],
+      };
+      const fetch = vi.fn<typeof globalThis.fetch>(
+        async () =>
+          new Response(`data: ${JSON.stringify(reply)}\n\ndata: [DONE]\n\n`, {
+            headers: { "content-type": "text/event-stream" },
+          }),
+      );
+      const context = normalizeContext({
+        messages: [{ role: "user", content: "Hi", timestamp: 0 }],
+      });
+      const result = await models
+        .streamSimple(model, context, { apiKey: "test-gateway-key", fetch })
+        .result();
+      expect(result.stopReason, result.errorMessage).toBe("stop");
+      expect(result.content).toContainEqual({ type: "text", text: "Fixture reply." });
+      expect(fetch).toHaveBeenCalledOnce();
+      const [url, request] = fetch.mock.calls[0]!;
+      expect(String(url)).toBe("https://gateway.example.com/v1/chat/completions");
+      expect(new Headers(request?.headers).get("authorization")).toBe("Bearer test-gateway-key");
+      expect(JSON.parse(String(request?.body)).model).toBe("auto");
+
+      fetch.mockClear();
+      const withoutKey = await models.streamSimple(model, context, { fetch }).result();
+      expect(withoutKey.stopReason).toBe("error");
+      expect(fetch).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it.each([
     ["openrouter", "openai/gpt-5.6-luna"],
     ["openai-codex", "gpt-6-astra"],

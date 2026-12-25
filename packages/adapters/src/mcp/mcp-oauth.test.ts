@@ -2531,6 +2531,21 @@ describe("MCP OAuth", () => {
     expect(error).toBeInstanceOf(McpOAuthClientRequiredError);
   });
 
+  it("offers a pre-registered client for Buffer-style public registration refusals", async () => {
+    const error = await rejectedOAuthBegin(() =>
+      Response.json(
+        {
+          error: "invalid_client_metadata",
+          error_description: "Invalid public MCP client registration request",
+        },
+        { status: 400 },
+      ),
+    );
+
+    expect(error).toBeInstanceOf(McpOAuthClientRequiredError);
+    expect(error).toMatchObject({ code: MCP_OAUTH_CLIENT_REQUIRED });
+  });
+
   it("keeps a forbidden redirect address a refusal rather than asking for a client", async () => {
     const error = await rejectedOAuthBegin(() =>
       Response.json({ error: "invalid_redirect_uri" }, { status: 403 }),

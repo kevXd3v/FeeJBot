@@ -541,7 +541,7 @@ async function resolveModelKeyMaterial(
   return {
     apiKey:
       admin && !(await modelCreditBillingEnabled(deps))
-        ? await loadAdminDeploymentModelKey(deps.secretStore, admin.cipher)
+        ? await loadAdminDeploymentModelKey(deps.secretStore, admin.cipher, admin.provider)
         : operatorModelKey(deps, provider),
     redact: [],
   };

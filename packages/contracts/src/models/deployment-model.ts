@@ -8,6 +8,8 @@ export const DeploymentModelSettingsSchema = z.object({
   provider: z.string().nullable(),
   modelId: z.string().nullable(),
   keySaved: z.boolean(),
+  /** Suggested in the admin form before a key has been saved. */
+  suggestedProvider: z.string().optional(),
   /** Providers an admin can connect with a key, and their models; empty where none can be. */
   providers: z.array(
     z.object({

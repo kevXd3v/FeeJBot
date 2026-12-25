@@ -1,3 +1,4 @@
+import { deploymentModelRole, loadAdminDeploymentModelKey } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import * as db from "@rakazo/db";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -73,6 +74,66 @@ const choice = { provider: "anthropic", modelId: "claude-sonnet-5" };
 afterEach(() => vi.unstubAllEnvs());
 
 describe("the model an admin sets for everyone", () => {
+  it("suggests an inactive gateway and activates it with a read-only, sealed key check", async () => {
+    vi.stubEnv(
+      "RAKAZO_DEPLOYMENT_GATEWAY",
+      JSON.stringify({
+        name: "Test gateway",
+        baseUrl: "https://gateway.example.com/v1",
+        modelId: "auto",
+      }),
+    );
+    const { deps, secrets, modelConnectionCheck, row } = setup();
+    const fetch = vi.fn<typeof globalThis.fetch>(
+      async () => new Response(JSON.stringify({ data: [{ id: "auto" }] })),
+    );
+    deps.modelConnectionFetch = fetch;
+    const provider = "deployment-gateway";
+    expect(await getDeploymentModelSettings(deps, admin)).toMatchObject({
+      provider: null,
+      keySaved: false,
+      suggestedProvider: provider,
+    });
+    const input = { provider, modelId: "auto", apiKey: "test-gateway-key" };
+    fetch.mockResolvedValueOnce(new Response(null, { status: 401 }));
+    await expect(updateDeploymentModelSettings(deps, admin, input)).rejects.toThrow();
+    expect(secrets.put).not.toHaveBeenCalled();
+    const saved = await updateDeploymentModelSettings(deps, admin, input);
+    expect(saved).toMatchObject({ provider, modelId: "auto", keySaved: true });
+    expect(JSON.stringify(saved)).not.toContain(input.apiKey);
+    const [url, request] = fetch.mock.calls[1]!;
+    expect(String(url)).toBe("https://gateway.example.com/v1/models");
+    expect(request?.method ?? "GET").toBe("GET");
+    expect(new Headers(request?.headers).get("authorization")).toBe("Bearer test-gateway-key");
+    expect(request?.redirect).toBe("error");
+    expect(modelConnectionCheck).not.toHaveBeenCalled();
+    const plaintext = secrets.put.mock.calls[0]![0];
+    expect(JSON.parse(plaintext)).toMatchObject({
+      kind: "openai_compatible",
+      baseUrl: "https://gateway.example.com/v1",
+      apiKey: input.apiKey,
+    });
+    expect(deploymentModelRole("main", { settings: row() }).primary).toEqual({
+      provider,
+      modelId: "auto",
+    });
+    secrets.load.mockResolvedValue(plaintext);
+    await expect(loadAdminDeploymentModelKey(secrets, "sealed-1", provider)).resolves.toBe(
+      input.apiKey,
+    );
+    vi.stubEnv(
+      "RAKAZO_DEPLOYMENT_GATEWAY",
+      JSON.stringify({
+        name: "Test gateway",
+        baseUrl: "https://other.example.com/v1",
+        modelId: "auto",
+      }),
+    );
+    await expect(loadAdminDeploymentModelKey(secrets, "sealed-1", provider)).rejects.toThrow(
+      "URL changed",
+    );
+  });
+
   it("is for admins only", async () => {
     const { deps, secrets } = setup();
     await expect(getDeploymentModelSettings(deps, member)).rejects.toThrow("Admins only");

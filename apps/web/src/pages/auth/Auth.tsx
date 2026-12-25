@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { BOT_COLOR_LIST, signInProviders } from "@rakazo/contracts";
+import { signInProviders } from "@rakazo/contracts";
 import {
   credentialIssue,
   MAX_PASSWORD_LENGTH,
@@ -8,13 +8,13 @@ import {
   suggestEmailCorrection,
 } from "@rakazo/core";
 import {
+  BrandMark,
   Button,
   Input,
   InputOTP,
   InputOTPGroup,
   InputOTPSlot,
   Label,
-  LogoAvatar,
 } from "@rakazo/ui-web";
 import { ChevronLeft } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -101,7 +101,7 @@ export function AuthPage({
     ) : presented && mode === "in" ? (
       <Trans>Welcome back</Trans>
     ) : mode === "in" ? (
-      <Trans>Sign in to Rakazo</Trans>
+      <Trans>Sign in to FeeJ</Trans>
     ) : mode === "up" ? (
       <Trans>Create your account</Trans>
     ) : (
@@ -624,19 +624,21 @@ export function AuthPage({
 
 export function PasswordResetPage() {
   const { t } = useLingui();
+  const navigate = useNavigate();
+  const { hash } = useLocation();
   const [params] = useSearchParams();
+  const token = new URLSearchParams(hash.slice(1)).get("token") ?? params.get("token");
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [pending, setPending] = useState(false);
   const [complete, setComplete] = useState(false);
   const [error, setError] = useState<string | null>(
-    params.get("error") || !params.get("token") ? t`This reset link is invalid or expired` : null,
+    params.get("error") || !token ? t`This reset link is invalid or expired` : null,
   );
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    const token = params.get("token");
-    if (!token) return;
+    if (pending || !token) return;
     if (password !== confirmation) {
       setError(t`Passwords do not match`);
       return;
@@ -650,6 +652,7 @@ export function PasswordResetPage() {
         return;
       }
       setComplete(true);
+      navigate("/reset-password", { replace: true });
     } catch {
       setError(t`Could not reach the server`);
     } finally {
@@ -688,12 +691,7 @@ export function PasswordResetPage() {
               {error}
             </p>
           ) : null}
-          <Button
-            type="submit"
-            size="xl"
-            disabled={pending || !params.get("token")}
-            className={submitClass}
-          >
+          <Button type="submit" size="xl" disabled={pending || !token} className={submitClass}>
             {pending ? <Trans>Working…</Trans> : <Trans>Reset password</Trans>}
           </Button>
           <Link to="/sign-in" className="mt-6 font-medium">
@@ -742,11 +740,7 @@ export function AuthFrame({
         >
           {leading ? <div className="mb-4 self-start">{leading}</div> : null}
           <div className={surface ? "flex w-full flex-col items-center" : "contents"}>
-            <LogoAvatar
-              size={74}
-              avatarValue={BOT_COLOR_LIST.find((color) => color.id === "orange")?.hex}
-              motion={false}
-            />
+            <BrandMark size={96} src="/feej-mascot-v1.webp" />
             <h1
               aria-live="polite"
               className={

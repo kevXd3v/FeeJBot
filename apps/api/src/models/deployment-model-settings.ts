@@ -3,14 +3,17 @@ import {
   adminDeploymentModel,
   assertModelProviderAllowed,
   cleanUpUnsavedSecret,
+  DEPLOYMENT_GATEWAY_PROVIDER,
   DEPLOYMENT_MODEL_RECORD,
   deploymentModelProviders,
+  deploymentModelSecret,
   finishSecretCleanup,
   loadAdminDeploymentModelKey,
   modelCreditOfferings,
   recordSecretCleanup,
   savedSecretIn,
   verifyCatalogProviderApiKey,
+  verifyDeploymentGatewayKey,
 } from "@rakazo/adapters";
 import type { Actor, DeploymentModelSettings, DeploymentModelUpdate } from "@rakazo/contracts";
 import { canonicalPiProviderId } from "@rakazo/contracts";
@@ -49,11 +52,16 @@ function view(
 ): DeploymentModelSettings {
   const canSet = available(deps, saved);
   const active = canSet ? adminDeploymentModel(saved) : null;
+  const providers = canSet ? deploymentModelProviders() : [];
+  const keySaved = Boolean(saved?.deploymentModelCredentialCipher);
   return {
     provider: active?.provider ?? null,
     modelId: active?.modelId ?? null,
-    keySaved: Boolean(saved?.deploymentModelCredentialCipher),
-    providers: canSet ? deploymentModelProviders() : [],
+    keySaved,
+    providers,
+    ...(!keySaved && providers.some(({ id }) => id === DEPLOYMENT_GATEWAY_PROVIDER)
+      ? { suggestedProvider: DEPLOYMENT_GATEWAY_PROVIDER }
+      : {}),
   };
 }
 
@@ -183,7 +191,7 @@ async function prepareModel(
   if (input.apiKey) {
     await verifyKey(deps, provider.id, input.modelId, input.apiKey, signal);
     const sealed = await deps.secrets.put(
-      JSON.stringify({ kind: "api_key", key: input.apiKey }),
+      deploymentModelSecret(provider.id, input.apiKey),
       {
         operationId: "deployment-model",
         traceId: "deployment-model",
@@ -202,7 +210,7 @@ async function prepareModel(
       throw new ClientError("BAD_REQUEST", "Enter an API key");
     cipher = previous.deploymentModelCredentialCipher;
     if (previous.deploymentModelId !== input.modelId) {
-      const key = await loadAdminDeploymentModelKey(deps.secrets, cipher);
+      const key = await loadAdminDeploymentModelKey(deps.secrets, cipher, provider.id);
       await verifyKey(deps, provider.id, input.modelId, key, signal);
     }
   }
@@ -222,6 +230,10 @@ async function verifyKey(
   signal?: AbortSignal,
 ) {
   try {
+    if (provider === DEPLOYMENT_GATEWAY_PROVIDER) {
+      await verifyDeploymentGatewayKey(apiKey, deps.modelConnectionFetch, signal);
+      return;
+    }
     await verifyCatalogProviderApiKey({ provider, apiKey }, deps.modelConnectionFetch, signal);
     await deps.modelConnectionCheck?.(
       { provider, id: modelId, apiKey },
