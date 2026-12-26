@@ -147,10 +147,11 @@ RUN set -eux; \
     case "$BROWSER" in \
       chromium) \
         rm -f /etc/chromium.d/default-flags /etc/chromium.d/dev-shm; \
-        chmod 644 /etc/chromium.d 2>/dev/null || true; \
+        chmod 755 /etc/chromium.d; \
         printf '%s\n' \
           'export CHROMIUM_FLAGS="$CHROMIUM_FLAGS --enable-remote-extensions"' \
-          > /etc/chromium.d/extensions ;; \
+          > /etc/chromium.d/extensions; \
+        chmod 644 /etc/chromium.d/extensions ;; \
       chrome) \
         echo "deb [signed-by=/usr/share/keyrings/google-chrome.gpg arch=amd64] https://dl.google.com/linux/chrome/deb/ stable main" \
           > /etc/apt/sources.list.d/google-chrome.list; \
@@ -267,7 +268,8 @@ RUN ldconfig \
     /usr/local/lib/rakazo/page_secrets.py \
     /usr/local/lib/rakazo/session_hydrate.py \
     /etc/rakazo/fluxbox/init /etc/rakazo/fluxbox/apps /etc/rakazo/fluxbox/menu \
-    /etc/profile.d/rakazo-local-bin.sh /etc/xdg/mimeapps.list
+    /etc/profile.d/rakazo-local-bin.sh /etc/xdg/mimeapps.list \
+  && sh -n /usr/local/bin/rakazo-browser
 # Agent-authored scripts often use the unversioned name. Keep it on the installed Python 3.
 RUN ln -s /usr/bin/python3 /usr/local/bin/python \
   && python -c 'import sys; assert sys.version_info.major == 3'
