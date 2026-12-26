@@ -6,6 +6,7 @@ import type { IpcCaller } from "../ipc/ipc.js";
 import { handleIpc } from "../ipc/ipc.js";
 import { serverHeadersFor } from "../setup/setup-config.js";
 import { reportDesktopError } from "../system/monitoring.js";
+import { serverWindowTarget } from "../windows/server-windows.js";
 import { createLauncherInstaller, launcherApps } from "./launcher-installer.js";
 import { platformLauncher, startPageApp } from "./launchers.js";
 import { isLoopbackOrigin, serverOrigin, writeServerOverride } from "./page-app-files.js";
@@ -18,7 +19,7 @@ import { pageAppsSupported } from "./page-apps-support.js";
 import type { InstalledPageApp } from "./registry.js";
 import { createRegistry } from "./registry.js";
 
-/** The origin of the local server Rakazo itself runs, while the app is set up to use it. */
+/** The origin of the local server FeeJ itself runs, while the app is set up to use it. */
 function managedLocalServer(): string | null {
   return desktop.currentSetup?.mode === "new" ? serverOrigin(desktop.localStack.webUrl()) : null;
 }
@@ -28,7 +29,7 @@ function callerServer(event: IpcCaller) {
   return serverOrigin(event.senderFrame?.url);
 }
 
-/** The `pageApps` bridge, where Rakazo can make page apps. */
+/** The `pageApps` bridge, where FeeJ can make page apps. */
 export function registerPageApps(userDataDir: string) {
   if (!pageAppsSupported()) return;
   const appData = app.getPath("appData");
@@ -66,7 +67,7 @@ export function registerPageApps(userDataDir: string) {
     }
   };
   /**
-   * The apps the caller's server installed. Rakazo's own local server can come back on another
+   * The apps the caller's server installed. FeeJ's own local server can come back on another
    * port, so while the window shows it, it also takes the local apps and moves them to its port;
    * any other server on this computer only ever sees the apps it installed.
    */
@@ -90,16 +91,16 @@ export function registerPageApps(userDataDir: string) {
     const request = pageAppInstallRequest(input);
     const server = callerServer(event);
     if (!request || !server) return false;
+    const headers = serverHeadersFor(
+      server,
+      serverWindowTarget(event.sender)?.setup ?? desktop.currentSetup,
+    );
     // An app another server installed is never replaced from this one.
     const installed = await registry.list();
     if (installed.some((entry) => entry.appId === request.appId && entry.server !== server))
       return false;
     try {
-      return await installer.install(
-        request,
-        server,
-        serverHeadersFor(server, desktop.currentSetup),
-      );
+      return await installer.install(request, server, headers);
     } catch (error) {
       reportDesktopError(error, "desktop.ipc", { "ipc.channel": "desktop.pageApps.install" });
       return false;

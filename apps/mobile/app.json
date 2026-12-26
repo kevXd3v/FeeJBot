@@ -1,10 +1,10 @@
 {
   "expo": {
-    "name": "Rakazo",
+    "name": "FeeJ",
     "slug": "rakazo",
     "owner": "inbox-zero",
     "scheme": "rakazo",
-    "version": "1.0.22",
+    "version": "1.0.33",
     "orientation": "default",
     "userInterfaceStyle": "automatic",
     "icon": "./assets/icon.png",
@@ -26,29 +26,29 @@
         "expo-audio",
         {
           "enableBackgroundPlayback": false,
-          "microphonePermission": "Rakazo uses the microphone for voice calls with your bots."
+          "microphonePermission": "FeeJ uses the microphone for voice calls and to record meetings, including while the screen is locked."
         }
       ],
       [
         "expo-speech-recognition",
         {
-          "speechRecognitionPermission": "Rakazo turns your speech into messages during voice calls.",
-          "microphonePermission": "Rakazo uses the microphone for voice calls with your bots."
+          "speechRecognitionPermission": "FeeJ turns your speech into messages during voice calls.",
+          "microphonePermission": "FeeJ uses the microphone for voice calls and to record meetings, including while the screen is locked."
         }
       ],
       "expo-localization",
       [
         "expo-media-library",
         {
-          "savePhotosPermission": "Rakazo saves photos and videos you download from Artifacts to your photo library.",
+          "savePhotosPermission": "FeeJ saves photos and videos you download from Artifacts to your photo library.",
           "granularPermissions": []
         }
       ],
       [
         "expo-calendar",
         {
-          "calendarPermission": "Allow Rakazo to read and add events in calendars you choose for your bots.",
-          "remindersPermission": "Allow Rakazo to create and complete reminders in lists you choose for your bots."
+          "calendarPermission": "Allow FeeJ to read and add events in calendars you choose for your bots.",
+          "remindersPermission": "Allow FeeJ to create and complete reminders in lists you choose for your bots."
         }
       ],
       "@react-native-vector-icons/ionicons",
@@ -62,9 +62,9 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Rakazo uses your photo library so you can attach images to a bot message.",
-          "cameraPermission": "Rakazo uses the camera so you can attach photos to a bot message.",
-          "microphonePermission": "Rakazo uses the microphone for voice calls with your bots."
+          "photosPermission": "FeeJ uses your photo library so you can attach images to a bot message.",
+          "cameraPermission": "FeeJ uses the camera so you can attach photos to a bot message.",
+          "microphonePermission": "FeeJ uses the microphone for voice calls and to record meetings, including while the screen is locked."
         }
       ],
       "./plugins/with-share-extension",
@@ -103,6 +103,7 @@
           }
         }
       ],
+      "./plugins/with-ios-text-cache",
       "./plugins/with-worklets-headers",
       "./plugins/with-lan-cleartext",
       "./plugins/with-android-no-gwp-asan",
@@ -113,11 +114,14 @@
       "expo-apple-authentication"
     ],
     "locales": {
+      "ar": "./locales/ar.json",
       "de": "./locales/de.json",
       "es": "./locales/es.json",
       "fr": "./locales/fr.json",
       "he": "./locales/he.json",
       "hi": "./locales/hi.json",
+      "id": "./locales/id.json",
+      "it": "./locales/it.json",
       "ja": "./locales/ja.json",
       "ko": "./locales/ko.json",
       "nl": "./locales/nl.json",
@@ -126,6 +130,7 @@
       "ru": "./locales/ru.json",
       "th": "./locales/th.json",
       "tr": "./locales/tr.json",
+      "uk": "./locales/uk.json",
       "vi": "./locales/vi.json",
       "zh-Hans": "./locales/zh-Hans.json",
       "zh-Hant": "./locales/zh-Hant.json"
@@ -134,14 +139,14 @@
       "bundleIdentifier": "com.rakazo.app",
       "buildNumber": "1",
       "supportsTablet": true,
-      "icon": "../../packages/ui-tokens/assets/Rakazo.icon",
+      "icon": "../../packages/ui-tokens/assets/FeeJ.icon",
       "config": {
         "usesNonExemptEncryption": false
       },
       "infoPlist": {
-        "NSCameraUsageDescription": "Rakazo uses the camera so you can attach photos to a bot message.",
-        "NSPhotoLibraryUsageDescription": "Rakazo uses your photo library so you can attach images to a bot message.",
-        "NSLocalNetworkUsageDescription": "Rakazo connects to a self-hosted Rakazo server on your local network.",
+        "NSCameraUsageDescription": "FeeJ uses the camera so you can attach photos to a bot message.",
+        "NSPhotoLibraryUsageDescription": "FeeJ uses your photo library so you can attach images to a bot message.",
+        "NSLocalNetworkUsageDescription": "FeeJ connects to a self-hosted FeeJ server on your local network.",
         "NSAppTransportSecurity": {
           "NSAllowsLocalNetworking": true
         },
@@ -193,7 +198,10 @@
                 },
                 {
                   "targetName": "RakazoWidgets",
-                  "bundleIdentifier": "com.rakazo.app.widgets"
+                  "bundleIdentifier": "com.rakazo.app.widgets",
+                  "entitlements": {
+                    "com.apple.security.application-groups": ["group.com.rakazo.app"]
+                  }
                 },
                 {
                   "targetName": "expo-sharing-extension",

@@ -120,6 +120,10 @@ describe("authRateLimitOptions", () => {
         "/passkey/verify-authentication": { window: 15 * 60, max: 10 },
         "/passkey/verify-registration": { window: 15 * 60, max: 10 },
         "/passkey/generate-authenticate-options": { window: 60, max: 30 },
+        "/mobile-passkey/start": { window: 60, max: 30 },
+        "/mobile-passkey/exchange": { window: 15 * 60, max: 10 },
+        "/phone-pairing/create": { window: 600, max: 10 },
+        "/phone-pairing/exchange": { window: 15 * 60, max: 10 },
       },
     });
   });
@@ -219,7 +223,7 @@ describe("passwordResetEmail", () => {
 
     expect(message).toMatchObject({
       to: "ada@example.test",
-      subject: "Reset your Rakazo password",
+      subject: "Reset your FeeJ password",
     });
     expect(message.text).toContain("https://rakazo.test/reset-password?token=secret&next=1");
     expect(message.html).toContain("&lt;Ada &amp; &quot;team&quot;&gt;");
@@ -231,7 +235,7 @@ describe("passwordResetEmail", () => {
 describe("signInCodeEmail", () => {
   it("puts the code in plain text and HTML without links", async () => {
     const message = await signInCodeEmail("ada@example.test", "042517");
-    expect(message).toMatchObject({ to: "ada@example.test", subject: "Your Rakazo sign-in code" });
+    expect(message).toMatchObject({ to: "ada@example.test", subject: "Your FeeJ sign-in code" });
     expect(message.text).toContain("042517");
     expect(message.html).toContain("042517");
     expect(message.text).not.toMatch(/https?:/);

@@ -13,7 +13,7 @@ import { anthropicMessagesApi } from "@earendil-works/pi-ai/api/anthropic-messag
 import { openAICompletionsApi } from "@earendil-works/pi-ai/api/openai-completions.lazy";
 import { openAIResponsesApi } from "@earendil-works/pi-ai/api/openai-responses.lazy";
 import { builtinModels } from "@earendil-works/pi-ai/providers/all";
-import type { ModelApiProtocol } from "@rakazo/contracts";
+import type { ModelApiProtocol, ThinkingLevel } from "@rakazo/contracts";
 import {
   ConnectionSetupError,
   DEFAULT_MODEL_CONTEXT_WINDOW,
@@ -23,11 +23,20 @@ import {
   isLinkLocalAddress,
   isNonPublicAddress,
   MODEL_KEY_REJECTED_ERROR,
+  modelOutputLeavesInputRoom,
   parseModelHeaders,
+  ThinkingLevelSchema,
+  withModelDefaults,
 } from "@rakazo/contracts";
+import { isAbortError, modelNameContainsSecret } from "@rakazo/core";
 import { bestEffort } from "@rakazo/logging";
 import type { Dispatcher } from "undici";
 import { Agent } from "undici";
+import { CODEX_CLIENT_VERSION } from "../../../models/endpoints/codex-model-fields.js";
+import {
+  DEPLOYMENT_GATEWAY_PROVIDER,
+  deploymentGateway,
+} from "../../../models/endpoints/deployment-gateway.js";
 import type { ListedModelDetails } from "../../../models/endpoints/listed-model-details.js";
 import { listedModelDetails } from "../../../models/endpoints/listed-model-details.js";
 import type { OpenAiCompatibleUrlPolicy } from "../../../models/endpoints/openai-compatible-url.js";
@@ -46,6 +55,7 @@ import { releaseTransportWithBody } from "../../../network/local-service-endpoin
 import type { ResolvedAddress, ResolveHostname } from "../../../network/network-address.js";
 import { createAddressCheckedLookup } from "../../../network/network-address.js";
 import {
+  ADDRESS_ATTEMPT_TIMEOUT_MS,
   captureProxySettings,
   createCheckedProxyDispatcher,
 } from "../../../network/proxy-dispatcher.js";
@@ -106,6 +116,13 @@ export function openAiCompatibleModel(
   maxTokens = reasoning ? REASONING_MODEL_MAX_TOKENS : DEFAULT_MODEL_MAX_TOKENS,
   contextWindow = DEFAULT_MODEL_CONTEXT_WINDOW,
   apiProtocol: ModelApiProtocol = "chat-completions",
+  thinkingLevels?: ThinkingLevel[],
+  cost: { input: number; output: number; cacheRead: number; cacheWrite: number } = {
+    input: 0,
+    output: 0,
+    cacheRead: 0,
+    cacheWrite: 0,
+  },
 ): Model<"openai-completions" | "openai-responses" | "anthropic-messages"> {
   return {
     id,
@@ -128,19 +145,39 @@ export function openAiCompatibleModel(
             // `store: false` is already the default, and Google's endpoint rejects the field.
             supportsStore: false,
             supportsDeveloperRole: false,
+            // Responses can make optional fields required when `strict` is omitted.
+            // Let Pi send `strict: false` unless the tool opts into constrained sampling.
+            ...(apiProtocol === "responses" ? { supportsStrictMode: true } : {}),
             supportsReasoningEffort: reasoning,
             thinkingFormat: "openai",
           },
-          thinkingLevelMap: reasoning ? { ...REASONING_THINKING_LEVELS } : { off: "none" },
+          thinkingLevelMap: !reasoning
+            ? { off: "none" }
+            : thinkingLevels?.length
+              ? Object.fromEntries(
+                  ThinkingLevelSchema.options.map((level) => [
+                    level,
+                    thinkingLevels.includes(level) ? (level === "off" ? "none" : level) : null,
+                  ]),
+                )
+              : { ...REASONING_THINKING_LEVELS },
         }),
     input: inputModalities(acceptsImages),
-    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+    cost,
     contextWindow,
     maxTokens,
   };
 }
 
 let anthropicCatalog: ReturnType<typeof builtinModels> | undefined;
+
+export function compatibleMessagesModel(id: string) {
+  anthropicCatalog ??= builtinModels();
+  const model = anthropicCatalog.getModel("anthropic", id) as
+    | Model<"anthropic-messages">
+    | undefined;
+  return model?.api === "anthropic-messages" ? model : undefined;
+}
 
 /**
  * The built-in Anthropic catalog's thinking settings for the same model id, if any. Only the
@@ -150,11 +187,8 @@ let anthropicCatalog: ReturnType<typeof builtinModels> | undefined;
 function anthropicCatalogThinking(
   id: string,
 ): Pick<Model<"anthropic-messages">, "compat" | "thinkingLevelMap"> {
-  anthropicCatalog ??= builtinModels();
-  const known = anthropicCatalog.getModel("anthropic", id) as
-    | Model<"anthropic-messages">
-    | undefined;
-  if (known?.api !== "anthropic-messages") return {};
+  const known = compatibleMessagesModel(id);
+  if (!known) return {};
   return {
     ...(known.compat?.forceAdaptiveThinking ? { compat: { forceAdaptiveThinking: true } } : {}),
     ...(known.thinkingLevelMap ? { thinkingLevelMap: known.thinkingLevelMap } : {}),
@@ -173,7 +207,8 @@ function anthropicMessagesBaseUrl(baseUrl: string): string {
 
 function openAiCompatibleProvider(
   models: Model<"openai-completions" | "openai-responses" | "anthropic-messages">[],
-  policy: { allowPrivate?: boolean; headers?: Record<string, string> } = {},
+  policy: OpenAiCompatibleUrlPolicy & { headers?: Record<string, string> } = {},
+  gatewayName?: string,
 ): Provider {
   const api = (protocol: string) =>
     protocol === "openai-responses"
@@ -207,18 +242,30 @@ function openAiCompatibleProvider(
       ),
   };
   return createProvider({
-    id: OPENAI_COMPATIBLE_PROVIDER_ID,
-    name: "OpenAI-compatible",
+    id: gatewayName ? DEPLOYMENT_GATEWAY_PROVIDER : OPENAI_COMPATIBLE_PROVIDER_ID,
+    name: gatewayName ?? "OpenAI-compatible",
     baseUrl: models[0]?.baseUrl ?? OPENAI_COMPAT_BASE,
-    auth: {
-      apiKey: {
-        name: "OpenAI-compatible server",
-        resolve: async () => ({
-          auth: { apiKey: "local" },
-          source: "OpenAI-compatible endpoint",
-        }),
-      },
-    },
+    auth: gatewayName
+      ? {
+          apiKey: {
+            name: `${gatewayName} API key`,
+            // Pi only accepts explicit stream keys for providers declaring API-key auth.
+            // This gateway must not inherit an ambient or placeholder credential.
+            resolve: async ({ credential }) =>
+              credential?.key
+                ? { auth: { apiKey: credential.key }, source: "Deployment gateway key" }
+                : undefined,
+          },
+        }
+      : {
+          apiKey: {
+            name: "OpenAI-compatible server",
+            resolve: async () => ({
+              auth: { apiKey: "local" },
+              source: "OpenAI-compatible endpoint",
+            }),
+          },
+        },
     models,
     api: safeApi,
   });
@@ -359,6 +406,7 @@ export function createOpenAiCompatibleFetch(
         connect: {
           timeout: connectTimeout,
           ...tls,
+          autoSelectFamilyAttemptTimeout: ADDRESS_ATTEMPT_TIMEOUT_MS,
           ...(ipVersion(hostname) === 0
             ? { lookup: createOpenAiCompatibleLookup(url, resolve, opts) }
             : {}),
@@ -434,7 +482,17 @@ export function openAiCompatibleCatalogProvider(): Provider {
 
 export function registerOpenAiCompatibleCatalog(models: MutableModels): MutableModels {
   models.setProvider(openAiCompatibleCatalogProvider());
-  return guardToolCallNames(models, OPENAI_COMPATIBLE_PROVIDER_ID);
+  guardToolCallNames(models, OPENAI_COMPATIBLE_PROVIDER_ID);
+  const gateway = deploymentGateway();
+  if (gateway) {
+    const model = {
+      ...openAiCompatibleModel(gateway.modelId, gateway.baseUrl),
+      provider: DEPLOYMENT_GATEWAY_PROVIDER,
+    };
+    models.setProvider(openAiCompatibleProvider([model], { allowPublic: true }, gateway.name));
+    guardToolCallNames(models, DEPLOYMENT_GATEWAY_PROVIDER);
+  }
+  return models;
 }
 
 export function registerOpenAiCompatibleRuntime(
@@ -445,9 +503,11 @@ export function registerOpenAiCompatibleRuntime(
     apiProtocol?: ModelApiProtocol;
     headers?: Record<string, string>;
     reasoning?: boolean;
+    thinkingLevels?: ThinkingLevel[];
     acceptsImages?: boolean;
     maxTokens?: number;
     contextWindow?: number;
+    cost?: { input: number; output: number; cacheRead: number; cacheWrite: number };
     /** Explicit operator authorization for private endpoints. */
     allowPrivate?: boolean;
   },
@@ -466,6 +526,8 @@ export function registerOpenAiCompatibleRuntime(
           opts.maxTokens,
           opts.contextWindow,
           opts.apiProtocol,
+          opts.thinkingLevels,
+          opts.cost,
         ),
       ],
       { allowPrivate: opts.allowPrivate, headers: opts.headers },
@@ -508,7 +570,7 @@ export function prepareOpenAiCompatibleConnect(
 export type OpenAiCompatibleModelsResponse = {
   object?: string;
   data?: Array<{ id?: string; metadata?: { tags?: unknown } }>;
-  models?: Array<{ id?: string }>;
+  models?: Array<{ id?: string; slug?: string; visibility?: string; supported_in_api?: boolean }>;
   has_more?: boolean;
   last_id?: string | null;
 };
@@ -516,7 +578,6 @@ export type OpenAiCompatibleModelsResponse = {
 /** Shared suffix: /models probe is optional when the user already knows a model id. */
 const OPENAI_COMPAT_PROBE_HAND_FILL_HINT = "You can still Connect with an explicit model id.";
 
-/** Extracts model ids; valid JSON can still be null or lack a list, which gets the actionable missing-list error. */
 /** DeepInfra lists every model it hosts (image, speech, embedding, ...) and tags chat models. */
 function isTaggedNonChatModel(entry: { id?: string; metadata?: { tags?: unknown } }): boolean {
   const tags = entry?.metadata?.tags;
@@ -525,10 +586,13 @@ function isTaggedNonChatModel(entry: { id?: string; metadata?: { tags?: unknown 
 
 function probeModelIds(
   body: OpenAiCompatibleModelsResponse,
-  opts?: { catalogProbe?: boolean; chatOnly?: boolean },
+  opts: OpenAiCompatibleListOptions & {
+    chatOnly: boolean;
+    containsSecret: (name: string) => boolean;
+  },
   details?: Record<string, ListedModelDetails>,
 ): string[] {
-  const { maxModelIds } = modelsProbeLimits(opts?.catalogProbe);
+  const { maxModelIds } = modelsProbeLimits(opts.catalogProbe);
   const entries = Array.isArray(body?.data)
     ? body.data
     : Array.isArray(body?.models)
@@ -542,20 +606,22 @@ function probeModelIds(
   const ids: string[] = [];
   for (const entry of entries) {
     const id = typeof entry?.id === "string" ? entry.id.trim() : "";
-    if (!id || (opts?.chatOnly && isTaggedNonChatModel(entry))) continue;
+    if (!id || (opts.chatOnly && isTaggedNonChatModel(entry))) continue;
     if (id.length > MAX_MODEL_ID_LENGTH || ids.length >= maxModelIds) {
       throw new ConnectionSetupError("Model server returned too many or overly long model ids");
     }
     ids.push(id);
-    if (details) {
-      const listed = listedModelDetails(entry);
-      if (Object.keys(listed).length > 0) details[id] = listed;
+    if (details || opts.onLabel) {
+      const listed = listedModelDetails(entry, opts.containsSecret);
+      if (listed.displayName) opts.onLabel?.(id, listed.displayName);
+      // An empty entry distinguishes an unnamed model from one omitted by a partial list.
+      if (details) details[id] = { ...details[id], ...listed };
     }
   }
   return ids;
 }
 
-async function readBoundedJson(
+export async function readBoundedJson(
   response: Response,
   opts?: { catalogProbe?: boolean },
 ): Promise<OpenAiCompatibleModelsResponse> {
@@ -576,17 +642,23 @@ async function readBoundedJson(
   const decoder = new TextDecoder();
   let bytes = 0;
   let text = "";
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    bytes += value.byteLength;
-    if (bytes > maxBytes) {
-      await reader.cancel().catch(() => undefined);
-      throw new ConnectionSetupError(
-        `Model server response is too large. ${OPENAI_COMPAT_PROBE_HAND_FILL_HINT}`,
-      );
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      bytes += value.byteLength;
+      if (bytes > maxBytes) {
+        throw new ConnectionSetupError(
+          `Model server response is too large. ${OPENAI_COMPAT_PROBE_HAND_FILL_HINT}`,
+        );
+      }
+      text += decoder.decode(value, { stream: true });
     }
-    text += decoder.decode(value, { stream: true });
+  } catch (error) {
+    await reader.cancel().catch(() => undefined);
+    throw error;
+  } finally {
+    reader.releaseLock();
   }
   text += decoder.decode();
   try {
@@ -670,8 +742,12 @@ type OpenAiCompatibleListInput = {
   apiKey?: string;
   headers?: Record<string, string>;
   apiProtocol?: ModelApiProtocol;
+  listedModels?: Record<string, ListedModelDetails>;
 };
-type OpenAiCompatibleListOptions = OpenAiCompatibleUrlPolicy & { catalogProbe?: boolean };
+type OpenAiCompatibleListOptions = OpenAiCompatibleUrlPolicy & {
+  catalogProbe?: boolean;
+  onLabel?: (id: string, name: string) => void;
+};
 
 export async function probeOpenAiCompatibleModels(
   input: OpenAiCompatibleListInput,
@@ -683,7 +759,7 @@ export async function probeOpenAiCompatibleModels(
 }
 
 /**
- * What the server's model list says about each model that reports anything. For a connection
+ * What the server's model list says about each returned model. For a connection
  * being saved, whose key was already checked.
  */
 export async function probeOpenAiCompatibleModelDetails(
@@ -694,6 +770,13 @@ export async function probeOpenAiCompatibleModelDetails(
 ): Promise<Record<string, ListedModelDetails>> {
   const details: Record<string, ListedModelDetails> = Object.create(null);
   await listOpenAiCompatibleModels(input, fetchImpl, signal, opts, details);
+  // A later row or page can increase the context window for the same model.
+  for (const model of Object.values(details)) {
+    if (!modelOutputLeavesInputRoom(model.maxTokens, model.contextWindow)) delete model.maxTokens;
+    // A model can reason internally without accepting any named effort.
+    if (model.thinkingLevels?.length === 0) model.reasoning = false;
+    else if (!model.reasoning) delete model.thinkingLevels;
+  }
   return details;
 }
 
@@ -728,11 +811,16 @@ async function listOpenAiCompatibleModels(
       ...opts,
       headers: input.headers,
     });
+    const containsSecret = modelNameContainsSecret([
+      input.apiKey ?? "",
+      headers.Authorization ?? "",
+      ...Object.values(input.headers ?? {}),
+    ]);
     const modelsUrl = new URL("models", `${baseUrl.href}/`);
     const ids: string[] = [];
     const cursors = new Set<string>();
     const { maxModelIds } = modelsProbeLimits(opts?.catalogProbe);
-    while (true) {
+    const readPage = async () => {
       merged.throwIfAborted();
       const response = await overTransport(
         safeFetch(modelsUrl.href, { headers, redirect: "error", signal: merged }),
@@ -749,16 +837,51 @@ async function listOpenAiCompatibleModels(
           `Model server returned ${response.status}. ${OPENAI_COMPAT_PROBE_HAND_FILL_HINT}`,
         );
       }
-      const body = await overTransport(readBoundedJson(response, opts));
+      return overTransport(readBoundedJson(response, opts));
+    };
+    while (true) {
+      const body = await readPage();
       const pageIds = probeModelIds(
         body,
-        { ...opts, chatOnly: baseUrl.hostname === "api.deepinfra.com" },
+        { ...opts, containsSecret, chatOnly: baseUrl.hostname === "api.deepinfra.com" },
         details,
       );
       if (ids.length + pageIds.length > maxModelIds) {
         throw new ConnectionSetupError("Model server returned too many or overly long model ids");
       }
       ids.push(...pageIds);
+      // Some Responses servers expose capabilities only on a versioned list. Never probe it while typing.
+      if (
+        details &&
+        input.apiProtocol === "responses" &&
+        !opts?.catalogProbe &&
+        Array.isArray(body.data) &&
+        Object.values(details).some(
+          (model) =>
+            !model.contextWindow ||
+            model.images === undefined ||
+            (model.reasoning !== false && !model.thinkingLevels?.length),
+        )
+      ) {
+        modelsUrl.searchParams.set("client_version", CODEX_CLIENT_VERSION);
+        const extra = await bestEffort("read versioned model capabilities", readPage(), merged);
+        signal?.throwIfAborted();
+        if (Array.isArray(extra?.models) && extra.models.length <= maxModelIds) {
+          for (const entry of extra.models) {
+            if (entry?.visibility !== "list" || entry.supported_in_api !== true) continue;
+            const slug = entry.slug;
+            if (typeof slug !== "string" || !Object.hasOwn(details, slug)) continue;
+            details[slug] = withModelDefaults(
+              listedModelDetails(entry, containsSecret),
+              details[slug]!,
+            );
+          }
+        } else if (extra === undefined && input.listedModels) {
+          for (const [id, model] of Object.entries(details)) {
+            details[id] = withModelDefaults(input.listedModels[id], model);
+          }
+        }
+      }
       if (input.apiProtocol !== "anthropic-messages" || body.has_more !== true) return ids;
       const cursor = typeof body.last_id === "string" ? body.last_id : "";
       if (
@@ -778,12 +901,7 @@ async function listOpenAiCompatibleModels(
       modelsUrl.searchParams.set("after_id", cursor);
     }
   } catch (error) {
-    const aborted =
-      (error instanceof Error && error.name === "AbortError") ||
-      (typeof DOMException !== "undefined" &&
-        error instanceof DOMException &&
-        error.name === "AbortError");
-    if (aborted) {
+    if (isAbortError(error)) {
       // Caller-cancelled probes keep the original AbortError; the 5s probe budget gets a hint.
       if (signal?.aborted) throw error;
       throw new ConnectionSetupError(

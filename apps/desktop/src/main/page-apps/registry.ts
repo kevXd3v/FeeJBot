@@ -19,7 +19,7 @@ function installedApp(value: unknown): InstalledPageApp | null {
 type Recover = () => Promise<InstalledPageApp[]>;
 
 /**
- * The apps this Rakazo installed, as recorded in its own data, whether or not their bundles
+ * The apps this FeeJ installed, as recorded in its own data, whether or not their bundles
  * remain. A file that no longer parses is rebuilt from the bundles, never read as no apps, so
  * the next write cannot drop the others.
  */
@@ -36,7 +36,7 @@ export async function readRegistry(
   }
   let apps: unknown;
   try {
-    apps = (JSON.parse(text) as { apps?: unknown }).apps;
+    apps = (JSON.parse(text) as { apps?: unknown } | null)?.apps;
   } catch (error) {
     if (!(error instanceof SyntaxError)) throw error;
     return recover();
@@ -48,7 +48,7 @@ export async function readRegistry(
   });
 }
 
-export async function writeRegistry(userDataDir: string, apps: readonly InstalledPageApp[]) {
+async function writeRegistry(userDataDir: string, apps: readonly InstalledPageApp[]) {
   const file = path.join(userDataDir, REGISTRY_FILE);
   const next = `${file}.${process.pid}.tmp`;
   await writeFile(next, `${JSON.stringify({ apps }, null, 2)}\n`, { mode: 0o600 });

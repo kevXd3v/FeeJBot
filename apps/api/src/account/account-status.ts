@@ -1,5 +1,7 @@
+import type { JobPublisher } from "@rakazo/adapter-kit";
 import type { MeetingCalendarService, PushTokenStore } from "@rakazo/adapters";
 import type { DirectoryAccountChange } from "@rakazo/auth";
+import { OPERATOR_RESET_STORAGE_PREFIX } from "@rakazo/auth";
 import type { PrismaClient, SpaceDeparture, ThreadEvents } from "@rakazo/db";
 import {
   cancelDeactivatedAccountRuns,
@@ -12,6 +14,8 @@ import { revokeUserDevices } from "../auth/user-devices.js";
 
 export interface AccountStatusDeps {
   prisma: PrismaClient;
+  /** Records each departure's backup jobs for the member's own computers with private bots. */
+  jobs: Pick<JobPublisher, "enqueueManyIn">;
   pushTokens: Pick<PushTokenStore, "remove">;
   devices: DeviceStore;
   events: Pick<ThreadEvents, "notify">;
@@ -53,6 +57,7 @@ export async function setAccountActive(
   userId: string,
   active: boolean,
   directoryProvisioning: boolean,
+  actorUserId?: string,
 ): Promise<"changed" | "unchanged" | "directory"> {
   return runAsSystem("change an account's status", async () => {
     if (directoryProvisioning) {
@@ -69,7 +74,7 @@ export async function setAccountActive(
       where: { id: userId, deactivatedAt: active ? { not: null } : null },
       data: { deactivatedAt: active ? null : new Date() },
     });
-    await finishStatusChange(deps, userId, active, count > 0, "operator");
+    await finishStatusChange(deps, userId, active, count > 0, "operator", actorUserId);
     return count ? "changed" : "unchanged";
   });
 }
@@ -86,12 +91,13 @@ async function finishStatusChange(
   active: boolean,
   changed: boolean,
   by: "directory" | "operator",
+  actorUserId?: string,
 ) {
   if (changed)
     await recordSecurityEvent({
       type: active ? "auth.account.reactivated" : "auth.account.deactivated",
       userId,
-      metadata: { by },
+      metadata: { by, actorUserId },
     });
   if (!active) await endDeactivatedAccess(deps, userId);
   else if (changed) {
@@ -118,9 +124,14 @@ export async function endDeactivatedAccess(deps: AccountStatusDeps, userId: stri
   const { prisma } = deps;
   const steps: Array<() => Promise<unknown>> = [
     () => prisma.session.deleteMany({ where: { userId } }),
+    () =>
+      prisma.verification.deleteMany({
+        where: { value: userId, identifier: { startsWith: OPERATOR_RESET_STORAGE_PREFIX } },
+      }),
     () => revokeUserDevices(deps.devices, userId),
     () => deps.pushTokens.remove(userId),
     async () => deps.meetingCalendar?.disconnectUser(userId),
+    () => prisma.desktopPushDevice.deleteMany({ where: { userId } }),
     () => prisma.callPushDevice.deleteMany({ where: { userId } }),
     // A pending code would otherwise link a chat app to the account after this.
     () => prisma.messagingLinkCode.deleteMany({ where: { userId } }),
@@ -135,7 +146,7 @@ export async function endDeactivatedAccess(deps: AccountStatusDeps, userId: stri
     // the teammates' follow-ups that waited behind them.
     () =>
       leaveInvitedSpaces(
-        prisma,
+        deps,
         userId,
         (departure) => deps.afterDeparture({ spaceId: departure.spaceId, userId }, departure),
         { deactivated: true },

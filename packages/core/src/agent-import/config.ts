@@ -79,7 +79,7 @@ function providerKeyVars<T>(vars: Record<string, T>): [string, T][] {
   return Object.entries(vars).filter(([name]) => keys.includes(name) || urls.includes(name));
 }
 
-/** Provider names the source tools use for Rakazo's catalog providers. */
+/** Provider names the source tools use for FeeJ's catalog providers. */
 const PROVIDER_ALIASES: Readonly<Record<string, string>> = {
   gemini: "google",
   "google-gemini": "google",
@@ -94,7 +94,7 @@ const PROVIDER_ALIASES: Readonly<Record<string, string>> = {
 
 export function normalizeImportProvider(provider: string): string {
   const id = provider.trim().toLowerCase();
-  return PROVIDER_ALIASES[id] ?? id;
+  return Object.hasOwn(PROVIDER_ALIASES, id) ? PROVIDER_ALIASES[id]! : id;
 }
 
 export function parseDotEnv(content: string): Record<string, string> {
@@ -232,6 +232,8 @@ function projectConfig(
         ...strings(model, ["default", "model", "provider"]),
         ...(keepModelKey ? keyEntry(model, "api_key", "base_url") : {}),
       },
+      // The zone Hermes runs jobs in when a job names none.
+      ...strings(config, ["timezone"]),
       ...(providers.length ? { providers: Object.fromEntries(providers) } : {}),
       ...(custom.length ? { custom_providers: custom } : {}),
       mcp_servers: mcpServers(config.mcp_servers),
@@ -353,7 +355,7 @@ const BARE_PROGRAM = /^[A-Za-z0-9][\w.-]*$/;
 const VARIABLE_NAME = /^[A-Za-z_][\w-]*$/;
 
 /**
- * Rakazo stores URLs and arguments in plain text, so this is deliberately conservative
+ * FeeJ stores URLs and arguments in plain text, so this is deliberately conservative
  * rather than a search for secrets: a URL without user info, query or fragment, or a bare
  * program with plain arguments. Anything else keeps only its name.
  */

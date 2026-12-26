@@ -6,7 +6,7 @@ import path from "node:path";
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import { getLogger } from "@rakazo/logging";
 
-export const PI_SESSION_RETENTION_DAYS = 30;
+const PI_SESSION_RETENTION_DAYS = 30;
 export const PI_SESSION_MAX_FILES_PER_BOT = 100;
 
 const PI_SESSION_RETENTION_MS = PI_SESSION_RETENTION_DAYS * 24 * 60 * 60 * 1000;
@@ -152,7 +152,7 @@ export interface PiSessionRecorder {
 /**
  * Persists the low-level Agent transcript using Pi's format-4 JSONL records.
  * Pi 1.0 removed its session writer; keep the recording subset local.
- * This is deliberately a recorder only: Rakazo remains responsible for running
+ * This is deliberately a recorder only: FeeJ remains responsible for running
  * the agent and for its product history in Postgres.
  */
 export class PiJsonlSessionRecorder implements PiSessionRecorder {

@@ -3,6 +3,7 @@ import type { AiDataUse, AiRecipient } from "@rakazo/contracts";
 import { localBaseUrl } from "../runtime/pi/models/pi-local-provider.js";
 import { listPiCatalog } from "../runtime/pi/models/pi-models.js";
 import { voiceCatalogEntry } from "../voice/voice-factory.js";
+import { DEPLOYMENT_GATEWAY_PROVIDER, deploymentGateway } from "./endpoints/deployment-gateway.js";
 
 const PRIVACY_URLS: Record<string, string> = {
   cursor: "https://cursor.com/privacy",
@@ -29,7 +30,9 @@ export function aiRecipient(input: {
   baseUrl?: string;
 }): Omit<AiRecipient, "allowed"> | null {
   if (input.provider === "scripted") return null;
-  const endpoint = input.baseUrl ?? (input.provider === "local" ? localBaseUrl() : undefined);
+  const gateway = input.provider === DEPLOYMENT_GATEWAY_PROVIDER ? deploymentGateway() : undefined;
+  const endpoint =
+    input.baseUrl ?? gateway?.baseUrl ?? (input.provider === "local" ? localBaseUrl() : undefined);
   const origin = endpoint ? new URL(endpoint).origin : undefined;
   const name = recipientName(input.provider, input.use);
   // One approval per service: switching models never asks again, while a different custom
@@ -41,7 +44,9 @@ export function aiRecipient(input: {
     key,
     name: origin ? `${name} (${origin})` : name,
     use: input.use,
-    detail: ["openrouter", "vercel-ai-gateway"].includes(input.provider)
+    detail: [DEPLOYMENT_GATEWAY_PROVIDER, "openrouter", "vercel-ai-gateway"].includes(
+      input.provider,
+    )
       ? "Forwards to model providers"
       : "",
     privacyUrl: PRIVACY_URLS[input.provider],
@@ -59,5 +64,6 @@ function recipientName(provider: string, use: AiDataUse) {
   }
   if (provider === "cursor") return "Cursor";
   if (provider === "t3code") return "T3 Code";
+  if (provider === "openai-compatible") return "Custom AI server";
   return listPiCatalog().find((entry) => entry.provider === provider)?.providerName ?? provider;
 }

@@ -18,11 +18,14 @@ import {
   Text,
   toPlainText,
 } from "react-email";
+import { AR_MESSAGES } from "./locales/ar.js";
 import { DE_MESSAGES } from "./locales/de.js";
 import { ES_MESSAGES } from "./locales/es.js";
 import { FR_MESSAGES } from "./locales/fr.js";
 import { HE_MESSAGES } from "./locales/he.js";
 import { HI_MESSAGES } from "./locales/hi.js";
+import { ID_MESSAGES } from "./locales/id.js";
+import { IT_MESSAGES } from "./locales/it.js";
 import { JA_MESSAGES } from "./locales/ja.js";
 import { KO_MESSAGES } from "./locales/ko.js";
 import { NL_MESSAGES } from "./locales/nl.js";
@@ -30,16 +33,20 @@ import { PL_MESSAGES } from "./locales/pl.js";
 import { PT_BR_MESSAGES } from "./locales/pt-BR.js";
 import { RU_MESSAGES } from "./locales/ru.js";
 import { TR_MESSAGES } from "./locales/tr.js";
+import { UK_MESSAGES } from "./locales/uk.js";
 import { ZH_CN_MESSAGES } from "./locales/zh-CN.js";
 import { ZH_TW_MESSAGES } from "./locales/zh-TW.js";
 
 /** Email copy by app language, keyed by the English text. Any other language reads English. */
 export const CATALOGS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  ar: AR_MESSAGES,
   de: DE_MESSAGES,
   es: ES_MESSAGES,
   fr: FR_MESSAGES,
   he: HE_MESSAGES,
   hi: HI_MESSAGES,
+  id: ID_MESSAGES,
+  it: IT_MESSAGES,
   ja: JA_MESSAGES,
   ko: KO_MESSAGES,
   nl: NL_MESSAGES,
@@ -47,6 +54,7 @@ export const CATALOGS: Readonly<Record<string, Readonly<Record<string, string>>>
   "pt-BR": PT_BR_MESSAGES,
   ru: RU_MESSAGES,
   tr: TR_MESSAGES,
+  uk: UK_MESSAGES,
   "zh-CN": ZH_CN_MESSAGES,
   "zh-TW": ZH_TW_MESSAGES,
 };
@@ -268,10 +276,10 @@ export function verificationEmail(
   return message(
     email,
     locale,
-    say("Verify your Rakazo email"),
+    say("Verify your FeeJ email"),
     <>
       <Button href={url}>{say("Verify email")}</Button>
-      <Text>{say("Then return to Rakazo to sign in.")}</Text>
+      <Text>{say("Then return to FeeJ to sign in.")}</Text>
       <FinePrint>
         {say("This link expires in one hour. If you did not register, ignore this email.")}
       </FinePrint>
@@ -288,9 +296,9 @@ export function signInCodeEmail(
   return message(
     email,
     locale,
-    say("Your Rakazo sign-in code"),
+    say("Your FeeJ sign-in code"),
     <>
-      <Text>{say("Enter this code to sign in to Rakazo:")}</Text>
+      <Text>{say("Enter this code to sign in to FeeJ:")}</Text>
       <Code>{code}</Code>
       <FinePrint>
         {say("This code expires in ten minutes. If you did not request it, ignore this email.")}
@@ -308,10 +316,10 @@ export function passwordResetEmail(
   return message(
     user.email,
     locale,
-    say("Reset your Rakazo password"),
+    say("Reset your FeeJ password"),
     <>
       <Text>{greeting(say, user.name)}</Text>
-      <Text>{say("Reset your Rakazo password:")}</Text>
+      <Text>{say("Reset your FeeJ password:")}</Text>
       <Button href={resetUrl}>{say("Reset password")}</Button>
       <FinePrint>
         {say(
@@ -331,9 +339,9 @@ export function accountDeletionEmail(
   return message(
     email,
     locale,
-    say("Confirm Rakazo account deletion"),
+    say("Confirm FeeJ account deletion"),
     <>
-      <Text>{say("Enter this code in Rakazo to delete your account:")}</Text>
+      <Text>{say("Enter this code in FeeJ to delete your account:")}</Text>
       <Code>{code}</Code>
       <FinePrint>
         {say(
@@ -353,9 +361,9 @@ export function identityCodeEmail(
   return message(
     email,
     locale,
-    say("Your Rakazo confirmation code"),
+    say("Your FeeJ confirmation code"),
     <>
-      <Text>{say("Enter this code in Rakazo to confirm it's you:")}</Text>
+      <Text>{say("Enter this code in FeeJ to confirm it's you:")}</Text>
       <Code>{code}</Code>
       <FinePrint>
         {say("This code expires in ten minutes. If you did not request it, ignore this email.")}

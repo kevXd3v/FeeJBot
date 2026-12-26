@@ -3,10 +3,19 @@ export const PT_BR_MESSAGES: Record<string, string> = {
   "Check for Updates…": "Buscar Atualizações…",
   "Computer Access…": "Acesso ao Computador…",
   "Revoke Local Computer Access": "Revogar Acesso ao Computador Local",
-  "Change Rakazo Server…": "Trocar Servidor do Rakazo…",
+  "Change FeeJ Server…": "Trocar Servidor do FeeJ…",
+  "Switch Server": "Alternar Servidor",
+  "Open Server in New Window": "Abrir servidor em uma nova janela",
+  "Add Server…": "Adicionar Servidor…",
   "Hide {name}": "Ocultar {name}",
   "Hide Others": "Ocultar Outros",
   "Show All": "Mostrar Tudo",
+  "Quick Ask": "Pergunta rápida",
+  "Open FeeJ": "Abrir o FeeJ",
+  "Recent Bots": "Bots recentes",
+  "{name}, unread": "{name}, não lida",
+  "1 unread chat": "1 conversa não lida",
+  "{count} unread chats": "{count} conversas não lidas",
   "Quit {name}": "Encerrar {name}",
   "Quit and Stop Bots": "Sair e parar bots",
   File: "Arquivo",
@@ -39,13 +48,14 @@ export const PT_BR_MESSAGES: Record<string, string> = {
   "Checking for Updates…": "Buscando Atualizações…",
   "Downloading Update…": "Baixando Atualização…",
   "Restart to Update…": "Reiniciar para Atualizar…",
-  "Downloading Rakazo {version}…": "Baixando o Rakazo {version}…",
-  "Rakazo {version} is ready to install.": "O Rakazo {version} está pronto para ser instalado.",
+  "Installing Update…": "Instalando Atualização…",
+  "Downloading FeeJ {version}…": "Baixando o FeeJ {version}…",
+  "FeeJ {version} is ready to install.": "O FeeJ {version} está pronto para ser instalado.",
   Restart: "Reiniciar",
   Later: "Mais tarde",
   "Could not install the update.": "Não foi possível instalar a atualização.",
   "Could not check for updates.": "Não foi possível buscar atualizações.",
-  "Rakazo is up to date.": "O Rakazo está atualizado.",
+  "FeeJ is up to date.": "O FeeJ está atualizado.",
   "Version {version}": "Versão {version}",
   "Automatic updates are turned off for this install.":
     "As atualizações automáticas estão desativadas nesta instalação.",
@@ -53,22 +63,49 @@ export const PT_BR_MESSAGES: Record<string, string> = {
     "As atualizações automáticas só funcionam em uma versão instalada.",
   "No desktop releases are published for this build yet.":
     "Ainda não há versões para desktop publicadas para esta build.",
-  "Move Rakazo to Applications to install updates.":
-    "Mova o Rakazo para Aplicativos para instalar atualizações.",
+  "Move FeeJ to Applications to install updates.":
+    "Mova o FeeJ para Aplicativos para instalar atualizações.",
   "Free up disk space to install updates.": "Libere espaço em disco para instalar atualizações.",
-  "This update could not be verified. Reinstall Rakazo from a trusted download.":
-    "Não foi possível verificar esta atualização. Reinstale o Rakazo a partir de um download confiável.",
+  "This update could not be verified. Reinstall FeeJ from a trusted download.":
+    "Não foi possível verificar esta atualização. Reinstale o FeeJ a partir de um download confiável.",
   "The update could not be completed. Try again later.":
     "Não foi possível concluir a atualização. Tente novamente mais tarde.",
   "Could not reach the update server.": "Não foi possível acessar o servidor de atualizações.",
+  "your voice provider": "seu provedor de voz",
+  "Allow {provider} to control apps when you start Live?":
+    "Permitir que {provider} controle aplicativos ao iniciar o controle ao vivo?",
+  "{provider} receives your commands as text and can read and control apps, including seeing images of their windows. Audio stays on this Mac unless you turn off local transcription. You can forget this approval in Live control settings.":
+    "{provider} recebe seus comandos em texto e pode ler o conteúdo dos aplicativos, controlá-los e ver imagens das janelas. O áudio permanece neste Mac, a menos que você desative a transcrição local. Você pode revogar essa permissão nas configurações de Controle ao vivo.",
+  "{provider} receives your audio and can read and control apps you ask Live to open, including seeing images of their windows. You can forget this approval in Live control settings.":
+    "{provider} recebe seu áudio e pode ler o conteúdo dos aplicativos que você pedir ao controle ao vivo para abrir, controlá-los e ver imagens das janelas. Você pode revogar essa permissão nas configurações de Controle ao vivo.",
+  "Live starts with {app} and can switch apps. {provider} receives your audio, window text and images of app windows. This applies to future Live sessions on this device. You can forget this approval in Live control settings.":
+    "O controle ao vivo começa com {app} e pode alternar entre aplicativos. {provider} recebe seu áudio, o texto das janelas e imagens das janelas dos aplicativos. Isso também se aplica às próximas sessões de controle ao vivo neste dispositivo. Você pode revogar essa permissão nas configurações de Controle ao vivo.",
+  "Allow hands-free Live on this device":
+    "Permitir o controle ao vivo sem usar as mãos neste dispositivo",
+  "Hands-free Live can switch apps, click and fill empty fields without asking. Nearby voices or misleading screens could trigger actions.":
+    "No modo mãos livres, o controle ao vivo pode alternar entre apps, clicar e preencher campos vazios sem pedir confirmação. Vozes próximas ou conteúdo enganoso na tela podem acionar comandos.",
+  "Allow and start Live": "Permitir e iniciar o controle ao vivo",
+  "Let your voice provider read and control {app} while you talk?":
+    "Permitir que seu provedor de voz leia o conteúdo de {app} e controle o aplicativo enquanto você fala?",
+  "It will receive your audio and window text, and may see images of the whole app window.":
+    "Ele receberá seu áudio e o texto da janela e poderá ver imagens de toda a janela do aplicativo.",
+  "Allow your voice provider to read and control apps you switch to during this session, starting with {app}?":
+    "Permitir que seu provedor de voz leia e controle os aplicativos para os quais você alternar nesta sessão, começando por {app}?",
+  "Live control": "Controle ao vivo",
+  "Click the app you want to control by voice.":
+    "Clique no aplicativo que você quer controlar por voz.",
+  "Start live control": "Iniciar controle ao vivo",
   "Allow local computer access?": "Permitir acesso ao computador local?",
   "Allow bots to use this computer?": "Permitir que os bots usem este computador?",
+  "Let a bot browse through this computer?":
+    "Permitir que um bot navegue na internet por este computador?",
+  "Approved sites": "Sites aprovados",
   Cancel: "Cancelar",
   Allow: "Permitir",
   "Bots on {host} can run commands, read and change files, and launch apps with your account’s permissions. You can revoke access in Settings.":
     "Os bots em {host} podem executar comandos, ler e alterar arquivos e abrir apps com as permissões da sua conta. Você pode revogar o acesso em Configurações.",
-  "Bots on this local instance can run commands, read and change files, and launch apps with your account’s permissions. You can revoke access from the app menu.":
-    "Os bots desta instância local podem executar comandos, ler e alterar arquivos e abrir apps com as permissões da sua conta. Você pode revogar o acesso pelo menu do app.",
+  "Bots on this local instance can run commands, read and change files, and launch apps with your account’s permissions. You can turn it off in Settings.":
+    "Os bots desta instância local podem executar comandos, ler e alterar arquivos e abrir apps com as permissões da sua conta. Você pode desativar isso em Configurações.",
   "Local computer access requires an app-managed local instance.":
     "O acesso ao computador local requer uma instância local gerenciada pelo app.",
   "Local server is unavailable": "O servidor local não está disponível",
@@ -76,13 +113,13 @@ export const PT_BR_MESSAGES: Record<string, string> = {
     "Já há um login em andamento. Cancele-o e tente novamente.",
   "Could not open browser sign-in. Close other sign-in attempts and retry.":
     "Não foi possível abrir o login no navegador. Feche as outras tentativas de login e tente novamente.",
-  "Sign-in callback rejected. Return to Rakazo to retry.":
-    "A resposta do login foi recusada. Volte ao Rakazo para tentar novamente.",
-  "You can close this tab and return to Rakazo.": "Você pode fechar esta aba e voltar ao Rakazo.",
-  "Set up Rakazo": "Configurar o Rakazo",
-  "Quit Rakazo": "Encerrar o Rakazo",
-  "Welcome to Rakazo": "Boas-vindas ao Rakazo",
-  "Choose where Rakazo runs.": "Escolha onde o Rakazo roda.",
+  "Sign-in callback rejected. Return to FeeJ to retry.":
+    "A resposta do login foi recusada. Volte ao FeeJ para tentar novamente.",
+  "You can close this tab and return to FeeJ.": "Você pode fechar esta aba e voltar ao FeeJ.",
+  "Set up FeeJ": "Configurar o FeeJ",
+  "Quit FeeJ": "Encerrar o FeeJ",
+  "Welcome to FeeJ": "Boas-vindas ao FeeJ",
+  "Choose where FeeJ runs.": "Escolha onde o FeeJ roda.",
   Instance: "Instância",
   "This computer": "Este computador",
   "Existing instance": "Instância existente",
@@ -95,15 +132,15 @@ export const PT_BR_MESSAGES: Record<string, string> = {
   Continue: "Continuar",
   Retry: "Tentar novamente",
   "Getting ready…": "Preparando…",
-  "Downloading Rakazo…": "Baixando o Rakazo…",
-  "Starting Rakazo…": "Iniciando o Rakazo…",
+  "Downloading FeeJ…": "Baixando o FeeJ…",
+  "Starting FeeJ…": "Iniciando o FeeJ…",
   "Almost ready…": "Quase pronto…",
-  "Rakazo is ready.": "O Rakazo está pronto.",
+  "FeeJ is ready.": "O FeeJ está pronto.",
   "{size} downloaded": "{size} baixados",
   "{done} of {total}": "{done} de {total}",
   "Connecting…": "Conectando…",
   "Checking…": "Verificando…",
-  "Rakazo answered at {url}.": "O Rakazo respondeu em {url}.",
+  "FeeJ answered at {url}.": "O FeeJ respondeu em {url}.",
   "Enter a server address first.": "Primeiro, digite o endereço de um servidor.",
   "Could not save that address.": "Não foi possível salvar esse endereço.",
   "Could not save that address. Try again.":
@@ -115,17 +152,17 @@ export const PT_BR_MESSAGES: Record<string, string> = {
   "Could not run the connection check. Try again.":
     "Não foi possível verificar a conexão. Tente novamente.",
   "Setup bridge unavailable.": "A ponte de configuração não está disponível.",
-  "Setup could not start. Quit Rakazo and try again.":
-    "Não foi possível iniciar a configuração. Encerre o Rakazo e tente novamente.",
+  "Setup could not start. Quit FeeJ and try again.":
+    "Não foi possível iniciar a configuração. Encerre o FeeJ e tente novamente.",
   "Enter a server address.": "Digite o endereço de um servidor.",
   "Enter a valid http:// or https:// address.": "Digite um endereço http:// ou https:// válido.",
   "Enter a valid server address. Public servers require HTTPS; a new local instance must use localhost.":
     "Digite um endereço de servidor válido. Servidores públicos exigem HTTPS; uma nova instância local precisa usar localhost.",
   "Invalid custom headers": "Cabeçalhos personalizados inválidos",
-  "That address redirects elsewhere. Enter the final Rakazo server address.":
-    "Esse endereço redireciona para outro lugar. Digite o endereço final do servidor do Rakazo.",
-  "That address did not respond like a Rakazo server.":
-    "Esse endereço não respondeu como um servidor do Rakazo.",
+  "That address redirects elsewhere. Enter the final FeeJ server address.":
+    "Esse endereço redireciona para outro lugar. Digite o endereço final do servidor do FeeJ.",
+  "That address did not respond like a FeeJ server.":
+    "Esse endereço não respondeu como um servidor do FeeJ.",
   "The server answered with HTTP {status}.": "O servidor respondeu com HTTP {status}.",
   "Timed out reaching that address.": "O tempo para acessar esse endereço se esgotou.",
   "Nothing is listening at that address yet.": "Ainda não há nada escutando nesse endereço.",
@@ -134,8 +171,6 @@ export const PT_BR_MESSAGES: Record<string, string> = {
   "Could not reach that address.": "Não foi possível acessar esse endereço.",
   "A connection attempt is already running.": "Já há uma tentativa de conexão em andamento.",
   "Could not open that server. {detail}": "Não foi possível abrir esse servidor. {detail}",
-  "Could not reconnect to the saved server. {detail}":
-    "Não foi possível reconectar ao servidor salvo. {detail}",
   "The server page did not become ready.": "A página do servidor não ficou pronta.",
   "Page failed to load.": "Não foi possível carregar a página.",
   "Renderer stopped ({reason}).": "O renderizador parou ({reason}).",
@@ -150,8 +185,8 @@ export const PT_BR_MESSAGES: Record<string, string> = {
     "Não foi possível salvar a configuração. A instância anterior foi restaurada.",
   "Connected, but could not save setup for the next launch. Try Continue again.":
     "Conectado, mas não foi possível salvar a configuração para a próxima abertura. Clique em Continuar novamente.",
-  "The app-managed Rakazo services are not ready. Retry setup.":
-    "Os serviços do Rakazo gerenciados pelo app não estão prontos. Refaça a configuração.",
+  "The app-managed FeeJ services are not ready. Retry setup.":
+    "Os serviços do FeeJ gerenciados pelo app não estão prontos. Refaça a configuração.",
   "Docker is installed, but Docker Compose is missing. Install Docker Desktop or the docker-compose-plugin.":
     "O Docker está instalado, mas o Docker Compose está ausente. Instale o Docker Desktop ou o docker-compose-plugin.",
   "Could not check Docker Compose. Check the output below, then retry.":
@@ -172,12 +207,14 @@ export const PT_BR_MESSAGES: Record<string, string> = {
     "O Docker parou de responder. Inicie o Docker e tente novamente.",
   "Docker Compose is missing. Install Docker Desktop or the docker-compose-plugin, then retry.":
     "O Docker Compose está ausente. Instale o Docker Desktop ou o docker-compose-plugin e tente novamente.",
-  "Downloading Rakazo images failed. Check the output below, then retry.":
-    "Não foi possível baixar as imagens do Rakazo. Confira a saída abaixo e tente novamente.",
-  "Rakazo services did not start. Check the output below, then retry.":
-    "Os serviços do Rakazo não iniciaram. Confira a saída abaixo e tente novamente.",
+  "Downloading FeeJ images failed. Check the output below, then retry.":
+    "Não foi possível baixar as imagens do FeeJ. Confira a saída abaixo e tente novamente.",
+  "FeeJ services did not start. Check the output below, then retry.":
+    "Os serviços do FeeJ não iniciaram. Confira a saída abaixo e tente novamente.",
   "The stack started but the web app did not answer. Retry, and check the output below.":
     "A stack iniciou, mas o app web não respondeu. Tente novamente e confira a saída abaixo.",
+  "Check that the desktop stack’s .env file is readable and no larger than 4 MiB, then retry.":
+    "Verifique se o arquivo .env da stack local do aplicativo para computador pode ser lido e tem no máximo 4 MiB. Depois, tente novamente.",
   "Could not prepare the local stack. Retry.":
     "Não foi possível preparar a stack local. Tente novamente.",
   "Could not stop the local stack. Check that Docker is running, then try again.":
@@ -199,15 +236,15 @@ export const PT_BR_MESSAGES: Record<string, string> = {
   "Chat Details": "Detalhes do chat",
   Help: "Ajuda",
   "Keyboard Shortcuts": "Atalhos de teclado",
-  "Downloading Rakazo failed. Check the internet connection, then retry.":
-    "Não foi possível baixar o Rakazo. Verifique a conexão com a internet e tente novamente.",
+  "Downloading FeeJ failed. Check the internet connection, then retry.":
+    "Não foi possível baixar o FeeJ. Verifique a conexão com a internet e tente novamente.",
   "Could not move your data from Docker. Check the output below, then retry.":
     "Não foi possível mover seus dados do Docker. Confira a saída abaixo e tente novamente.",
   "The computer runtime already running is too old. Update or quit it, then retry.":
     "O runtime de computadores que já está em execução é antigo demais. Atualize ou encerre-o e tente novamente.",
-  "Your Rakazo data is in a different computer runtime. Quit the one running, then retry.":
-    "Seus dados do Rakazo estão em outro runtime de computadores. Encerre o que está em execução e tente novamente.",
-  "Run Rakazo without Docker?": "Usar o Rakazo sem Docker?",
+  "Your FeeJ data is in a different computer runtime. Quit the one running, then retry.":
+    "Seus dados do FeeJ estão em outro runtime de computadores. Encerre o que está em execução e tente novamente.",
+  "Run FeeJ without Docker?": "Usar o FeeJ sem Docker?",
   "Your bots and data move over. Docker is stopped, not removed.":
     "Seus bots e dados vêm junto. O Docker é parado, não removido.",
   Move: "Mover",
@@ -216,12 +253,12 @@ export const PT_BR_MESSAGES: Record<string, string> = {
   "Your data stays on this computer.": "Seus dados ficam neste computador.",
   "Connect to a server you or your team already run.":
     "Conecte-se a um servidor que você ou sua equipe já executam.",
-  "Rakazo needs Docker Desktop to run on this computer.":
-    "O Rakazo precisa do Docker Desktop para rodar neste computador.",
-  "Rakazo needs Docker to run on this computer.":
-    "O Rakazo precisa do Docker para rodar neste computador.",
-  "Docker Desktop is a free app that runs Rakazo in the background. Install it and open it once.":
-    "O Docker Desktop é um app gratuito que roda o Rakazo em segundo plano. Instale e abra uma vez.",
+  "FeeJ needs Docker Desktop to run on this computer.":
+    "O FeeJ precisa do Docker Desktop para rodar neste computador.",
+  "FeeJ needs Docker to run on this computer.":
+    "O FeeJ precisa do Docker para rodar neste computador.",
+  "Docker Desktop is a free app that runs FeeJ in the background. Install it and open it once.":
+    "O Docker Desktop é um app gratuito que roda o FeeJ em segundo plano. Instale e abra uma vez.",
   "Install Docker Engine and start it.": "Instale o Docker Engine e inicie-o.",
   "Download Docker Desktop": "Baixar Docker Desktop",
   "Install Docker": "Instalar Docker",
@@ -230,19 +267,19 @@ export const PT_BR_MESSAGES: Record<string, string> = {
   "Starting {app}…": "Iniciando {app}…",
   "Docker is installed but not running. Start the Docker service to continue.":
     "O Docker está instalado, mas não está em execução. Inicie o serviço do Docker para continuar.",
-  "Rakazo stopped unexpectedly.": "O Rakazo parou inesperadamente.",
+  "FeeJ stopped unexpectedly.": "O FeeJ parou inesperadamente.",
   Reload: "Recarregar",
   "Mac app control": "Controle de apps do Mac",
   "Set up Mac app control": "Configurar o controle de apps do Mac",
-  "Commands already work. To use apps, allow Accessibility and Screen Recording for Rakazo in System Settings, then restart Rakazo.":
-    "Os comandos já funcionam. Para usar apps, permita Acessibilidade e Gravação de Tela para o Rakazo nos Ajustes do Sistema e reinicie o Rakazo.",
+  "Commands already work. To use apps, allow Accessibility and Screen Recording for FeeJ in System Settings, then restart FeeJ.":
+    "Os comandos já funcionam. Para usar apps, permita Acessibilidade e Gravação de Tela para o FeeJ nos Ajustes do Sistema e reinicie o FeeJ.",
   "Open System Settings": "Abrir Ajustes do Sistema",
-  "Restart Rakazo": "Reiniciar Rakazo",
+  "Restart FeeJ": "Reiniciar FeeJ",
   "Not Now": "Agora não",
-  "Restart Rakazo to finish setup": "Reinicie o Rakazo para concluir a configuração",
+  "Restart FeeJ to finish setup": "Reinicie o FeeJ para concluir a configuração",
   // Page apps
   "Keep on Top": "Manter na frente",
-  "Open in Rakazo": "Abrir no Rakazo",
+  "Open in FeeJ": "Abrir no FeeJ",
   "Uninstall…": "Desinstalar…",
   "Uninstall {name}?": "Desinstalar {name}?",
   Uninstall: "Desinstalar",
@@ -250,4 +287,33 @@ export const PT_BR_MESSAGES: Record<string, string> = {
   "Allow {name} to show notifications?": "Permitir que {name} mostre notificações?",
   "{name} was removed.": "{name} foi removido.",
   "Move to Trash": "Mover para o Lixo",
+  "Can't read this part of the screen.": "Não é possível ler esta parte da tela.",
+  "Click something to ask about it, or drag to select an area.":
+    "Clique em algo para perguntar sobre isso ou arraste para selecionar uma área.",
+  "Drag the app into the list and turn it on.": "Arraste o app para a lista e ative-o.",
+  "Return to FeeJ": "Voltar ao FeeJ",
+  "Point and Ask works in other apps. Move FeeJ out of the way.":
+    "“Apontar e perguntar” funciona em outros aplicativos. Mova a janela do FeeJ para o lado.",
+  "Can't tell which window is on top here.":
+    "Não é possível saber qual janela está na frente aqui.",
+  "Password fields can't be picked.": "Campos de senha não podem ser selecionados.",
+  "Picking isn't available on this desktop. Press Enter to ask without picking.":
+    "Não é possível selecionar nesta área de trabalho. Pressione Enter para perguntar sem selecionar.",
+  "Point and Ask": "Apontar e perguntar",
+  "Region of {app}": "Região de {app}",
+  Screen: "Tela",
+  "Screen region": "Região da tela",
+  "This looks like a password or key, so it can't be picked.":
+    "Isso parece uma senha ou chave, então não pode ser selecionado.",
+  "This window is private, so it can't be picked.":
+    "Esta janela é privada, então não pode ser selecionada.",
+  "To pick a region, allow FeeJ in System Settings > Privacy & Security > Screen Recording.":
+    "Para selecionar uma região, permita o FeeJ em Ajustes do Sistema > Privacidade e Segurança > Gravação de Tela.",
+  "To pick, allow FeeJ in System Settings > Privacy & Security > Accessibility.":
+    "Para selecionar, permita o FeeJ em Ajustes do Sistema > Privacidade e Segurança > Acessibilidade.",
+  "Turn on accessibility support to pick.": "Ative o suporte de acessibilidade para selecionar.",
+  "Can’t reach FeeJ Cloud": "Não foi possível conectar ao FeeJ Cloud",
+  "Can’t reach {host}": "Não foi possível conectar a {host}",
+  "Reconnecting…": "Reconectando…",
+  "Switch server": "Trocar servidor",
 };

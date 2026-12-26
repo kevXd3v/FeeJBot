@@ -7,6 +7,7 @@ import {
 import { OPENAI_COMPATIBLE_PROVIDER_ID } from "@rakazo/contracts";
 import {
   MODEL_OUTPUT_LIMIT_ERROR,
+  modelFallbackFailure,
   normalizeRunError,
   parseModelFallbackFailure,
 } from "@rakazo/core";
@@ -65,12 +66,34 @@ export function providerFailureText(message: unknown): string | undefined {
   return undefined;
 }
 
+function redactJwtText(message: string): string {
+  if (!message.includes("eyJ")) return message;
+  // Scan each run of token segments once. Trying a match at every "eyJ" inside a long
+  // segment repeatedly scans the same suffix when the separator is missing.
+  return message.replace(/[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)*/g, (candidate) => {
+    if (!candidate.includes("eyJ") || !candidate.includes(".")) return candidate;
+    const segments = candidate.split(".");
+    const kept: string[] = [];
+    for (let index = 0; index < segments.length; index++) {
+      const segment = segments[index]!;
+      const start = index + 2 < segments.length ? segment.indexOf("eyJ") : -1;
+      if (start < 0 || start + 3 === segment.length) kept.push(segment);
+      else {
+        kept.push(`${segment.slice(0, start)}[redacted]`);
+        index += 2;
+      }
+    }
+    return kept.join(".");
+  });
+}
+
 export function sanitizeSensitiveText(message: string) {
-  return message
-    .replace(/sk-or-v1-[a-zA-Z0-9]+/g, "[redacted]")
-    .replace(/sk-[a-zA-Z0-9-]+/g, "[redacted]")
-    .replace(/Bearer\s+[^\s"',;&]+/gi, "Bearer [redacted]")
-    .replace(/eyJ[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+/g, "[redacted]")
+  return redactJwtText(
+    message
+      .replace(/sk-or-v1-[a-zA-Z0-9]+/g, "[redacted]")
+      .replace(/(?<![A-Za-z0-9])sk-[a-zA-Z0-9_-]+/g, "[redacted]")
+      .replace(/Bearer\s+[^\s"',;&]+/gi, "Bearer [redacted]"),
+  )
     .replace(/COMPOSIO_API_KEY[=:]?\s*\S+/gi, "COMPOSIO_API_KEY=[redacted]")
     .replace(
       /((?:api[_-]?key|access[_-]?token|password|secret)\s*[=:]\s*)[^\s"',;&]+/gi,
@@ -80,6 +103,18 @@ export function sanitizeSensitiveText(message: string) {
 }
 
 export function sanitizeError(message: string) {
+  const fallback = parseModelFallbackFailure(message);
+  if (fallback) {
+    return modelFallbackFailure(
+      sanitizeSensitiveText(fallback.primaryError),
+      fallback.backups.map((backup) => ({
+        ...backup,
+        provider: sanitizeSensitiveText(backup.provider),
+        modelId: sanitizeSensitiveText(backup.modelId),
+        reason: sanitizeSensitiveText(backup.reason),
+      })),
+    );
+  }
   return sanitizeSensitiveText(message);
 }
 
@@ -139,22 +174,25 @@ function modelFailureClass(
   provider: string,
   failedAfterAccepting = false,
 ): number {
-  const { kind, recovery, status } = normalizeRunError(message);
+  const { kind, recovery, status, resetAt } = normalizeRunError(message);
+  // A model cooling down for hours outlasts the call but needs no account change.
+  if (kind === "rate" && resetAt !== undefined)
+    return MODEL_FAILURE_RANK.indexOf(TransientModelError);
   // Output diagnostics can quote generated text that looks like a timeout.
   if (kind === "output") return MODEL_FAILURE_RANK.indexOf(ModelOutputError);
   // OpenCode drops chat sessions on its side; the next send opens a new one.
-  if (isTransientModelError(error) || message === OPENCODE_SESSION_ERROR)
+  if (isTransientModelError({ message: error, status }) || message === OPENCODE_SESSION_ERROR)
     return MODEL_FAILURE_RANK.indexOf(TransientModelError);
   // A refresh token the provider no longer accepts; the credential is already retired.
   if (terminalOAuthRefreshErrorMarker(message))
     return MODEL_FAILURE_RANK.indexOf(ModelAccountError);
   if (kind || recovery) return MODEL_FAILURE_RANK.indexOf(ModelAccountError);
   // The user's own endpoint refused a request its model or settings cannot take. On a named
-  // provider the same rejection more likely means Rakazo built the request wrong.
+  // provider the same rejection more likely means FeeJ built the request wrong.
   if ((status === 400 || status === 422) && OWN_ENDPOINT_PROVIDERS.has(provider))
     return MODEL_FAILURE_RANK.indexOf(ModelAccountError);
   // The user's own endpoint took the request, then reported a failure of its own in the reply
-  // with no status to place it: nothing Rakazo sent was refused, and another try can succeed.
+  // with no status to place it: nothing FeeJ sent was refused, and another try can succeed.
   if (failedAfterAccepting && status === undefined && OWN_ENDPOINT_PROVIDERS.has(provider))
     return MODEL_FAILURE_RANK.indexOf(TransientModelError);
   return MODEL_FAILURE_RANK.indexOf(Error);

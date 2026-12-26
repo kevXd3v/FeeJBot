@@ -41,6 +41,9 @@ describe("prompt version", () => {
     const text = JSON.stringify(promptVersionParts());
     expect(text).toContain("Prefer tools over claiming you already did the work.");
     expect(text).toContain("reply_target");
+    expect(text).toContain(
+      "A denied action stays denied across tools, connectors, and delegation.",
+    );
   });
 });
 

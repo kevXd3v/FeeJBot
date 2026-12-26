@@ -3,10 +3,19 @@ export const ZH_CN_MESSAGES: Record<string, string> = {
   "Check for Updates…": "检查更新…",
   "Computer Access…": "电脑访问权限…",
   "Revoke Local Computer Access": "撤销本地电脑访问权限",
-  "Change Rakazo Server…": "更换 Rakazo 服务器…",
+  "Change FeeJ Server…": "更换 FeeJ 服务器…",
+  "Switch Server": "切换服务器",
+  "Open Server in New Window": "在新窗口中打开服务器",
+  "Add Server…": "添加服务器…",
   "Hide {name}": "隐藏 {name}",
   "Hide Others": "隐藏其他",
   "Show All": "全部显示",
+  "Quick Ask": "快速提问",
+  "Open FeeJ": "打开 FeeJ",
+  "Recent Bots": "最近使用的 Bot",
+  "{name}, unread": "{name}，未读",
+  "1 unread chat": "1 个未读聊天",
+  "{count} unread chats": "{count} 个未读聊天",
   "Quit {name}": "退出 {name}",
   "Quit and Stop Bots": "退出并停止 Bot",
   File: "文件",
@@ -39,43 +48,68 @@ export const ZH_CN_MESSAGES: Record<string, string> = {
   "Checking for Updates…": "正在检查更新…",
   "Downloading Update…": "正在下载更新…",
   "Restart to Update…": "重新启动以更新…",
-  "Downloading Rakazo {version}…": "正在下载 Rakazo {version}…",
-  "Rakazo {version} is ready to install.": "Rakazo {version} 已可安装。",
+  "Installing Update…": "正在安装更新…",
+  "Downloading FeeJ {version}…": "正在下载 FeeJ {version}…",
+  "FeeJ {version} is ready to install.": "FeeJ {version} 已可安装。",
   Restart: "重新启动",
   Later: "稍后",
   "Could not install the update.": "无法安装更新。",
   "Could not check for updates.": "无法检查更新。",
-  "Rakazo is up to date.": "Rakazo 已是最新版本。",
+  "FeeJ is up to date.": "FeeJ 已是最新版本。",
   "Version {version}": "版本 {version}",
   "Automatic updates are turned off for this install.": "此安装已关闭自动更新。",
   "Automatic updates only run in an installed build.": "自动更新仅在已安装的版本中运行。",
   "No desktop releases are published for this build yet.": "此版本尚未发布桌面版。",
-  "Move Rakazo to Applications to install updates.": "将 Rakazo 移到“应用程序”文件夹以安装更新。",
+  "Move FeeJ to Applications to install updates.": "将 FeeJ 移到“应用程序”文件夹以安装更新。",
   "Free up disk space to install updates.": "释放磁盘空间以安装更新。",
-  "This update could not be verified. Reinstall Rakazo from a trusted download.":
-    "无法验证此更新。请从可信来源重新下载并安装 Rakazo。",
+  "This update could not be verified. Reinstall FeeJ from a trusted download.":
+    "无法验证此更新。请从可信来源重新下载并安装 FeeJ。",
   "The update could not be completed. Try again later.": "无法完成更新。请稍后重试。",
   "Could not reach the update server.": "无法连接更新服务器。",
+  "Let your voice provider read and control {app} while you talk?":
+    "允许语音服务提供商在你说话时读取 {app} 的内容并控制该应用吗？",
+  "It will receive your audio and window text, and may see images of the whole app window.":
+    "服务提供商将收到你的音频和窗口中的文本，还可能看到整个应用窗口的图像。",
+  "Allow your voice provider to read and control apps you switch to during this session, starting with {app}?":
+    "是否允许语音服务提供商在本次会话中读取和控制你切换到的应用，从 {app} 开始？",
+  "Live control": "实时控制",
+  "Click the app you want to control by voice.": "点击要用语音控制的应用。",
+  "your voice provider": "你的语音服务提供商",
+  "Allow {provider} to control apps when you start Live?":
+    "允许 {provider} 在你启动实时控制时控制应用吗？",
+  "{provider} receives your commands as text and can read and control apps, including seeing images of their windows. Audio stays on this Mac unless you turn off local transcription. You can forget this approval in Live control settings.":
+    "{provider} 会收到文本形式的指令，可以读取应用内容、控制应用并查看应用窗口的图像。除非你关闭本地转录，否则音频不会离开这台 Mac。你可以在“实时控制”设置中撤销此授权。",
+  "{provider} receives your audio and can read and control apps you ask Live to open, including seeing images of their windows. You can forget this approval in Live control settings.":
+    "{provider} 会收到你的音频，可以读取你要求实时控制打开的应用的内容、控制这些应用并查看其窗口图像。你可以在“实时控制”设置中撤销此授权。",
+  "Live starts with {app} and can switch apps. {provider} receives your audio, window text and images of app windows. This applies to future Live sessions on this device. You can forget this approval in Live control settings.":
+    "实时控制从 {app} 开始，并可切换到其他应用。{provider} 会收到你的音频、窗口中的文本和应用窗口的图像。此授权也适用于这台设备上以后的实时控制会话。你可以在“实时控制”设置中撤销此授权。",
+  "Allow hands-free Live on this device": "允许在此设备上免提使用实时控制",
+  "Hands-free Live can switch apps, click and fill empty fields without asking. Nearby voices or misleading screens could trigger actions.":
+    "在免提模式下，实时控制无需询问即可切换应用、点击和填写空白字段。附近的说话声或屏幕上的误导性内容可能会触发操作。",
+  "Allow and start Live": "允许并启动实时控制",
+  "Start live control": "开始实时控制",
   "Allow local computer access?": "允许访问本地电脑？",
   "Allow bots to use this computer?": "允许 Bot 使用这台电脑？",
+  "Let a bot browse through this computer?": "允许机器人通过这台电脑浏览网页吗？",
+  "Approved sites": "已批准的网站",
   Cancel: "取消",
   Allow: "允许",
   "Bots on {host} can run commands, read and change files, and launch apps with your account’s permissions. You can revoke access in Settings.":
     "{host} 上的 Bot 可以使用你账户的权限运行命令、读取和更改文件以及打开应用。你可以在设置中撤销访问权限。",
-  "Bots on this local instance can run commands, read and change files, and launch apps with your account’s permissions. You can revoke access from the app menu.":
-    "此本地实例上的 Bot 可以使用你账户的权限运行命令、读取和更改文件以及打开应用。你可以在应用菜单中撤销访问权限。",
+  "Bots on this local instance can run commands, read and change files, and launch apps with your account’s permissions. You can turn it off in Settings.":
+    "此本地实例上的 Bot 可以使用你账户的权限运行命令、读取和更改文件以及打开应用。你可以在设置中关闭它。",
   "Local computer access requires an app-managed local instance.":
     "本地电脑访问需要由应用管理的本地实例。",
   "Local server is unavailable": "本地服务器不可用",
   "A sign-in attempt is already active. Cancel it and retry.": "已有登录正在进行。请取消后重试。",
   "Could not open browser sign-in. Close other sign-in attempts and retry.":
     "无法打开浏览器登录。请关闭其他登录尝试后重试。",
-  "Sign-in callback rejected. Return to Rakazo to retry.": "登录回调被拒绝。请返回 Rakazo 重试。",
-  "You can close this tab and return to Rakazo.": "你可以关闭此标签页并返回 Rakazo。",
-  "Set up Rakazo": "设置 Rakazo",
-  "Quit Rakazo": "退出 Rakazo",
-  "Welcome to Rakazo": "欢迎使用 Rakazo",
-  "Choose where Rakazo runs.": "选择 Rakazo 的运行位置。",
+  "Sign-in callback rejected. Return to FeeJ to retry.": "登录回调被拒绝。请返回 FeeJ 重试。",
+  "You can close this tab and return to FeeJ.": "你可以关闭此标签页并返回 FeeJ。",
+  "Set up FeeJ": "设置 FeeJ",
+  "Quit FeeJ": "退出 FeeJ",
+  "Welcome to FeeJ": "欢迎使用 FeeJ",
+  "Choose where FeeJ runs.": "选择 FeeJ 的运行位置。",
   Instance: "实例",
   "This computer": "这台电脑",
   "Existing instance": "现有实例",
@@ -88,15 +122,15 @@ export const ZH_CN_MESSAGES: Record<string, string> = {
   Continue: "继续",
   Retry: "重试",
   "Getting ready…": "正在准备…",
-  "Downloading Rakazo…": "正在下载 Rakazo…",
-  "Starting Rakazo…": "正在启动 Rakazo…",
+  "Downloading FeeJ…": "正在下载 FeeJ…",
+  "Starting FeeJ…": "正在启动 FeeJ…",
   "Almost ready…": "即将完成…",
-  "Rakazo is ready.": "Rakazo 已就绪。",
+  "FeeJ is ready.": "FeeJ 已就绪。",
   "{size} downloaded": "已下载 {size}",
   "{done} of {total}": "{done} / {total}",
   "Connecting…": "正在连接…",
   "Checking…": "正在检查…",
-  "Rakazo answered at {url}.": "Rakazo 已在 {url} 响应。",
+  "FeeJ answered at {url}.": "FeeJ 已在 {url} 响应。",
   "Enter a server address first.": "请先输入服务器地址。",
   "Could not save that address.": "无法保存该地址。",
   "Could not save that address. Try again.": "无法保存该地址。请重试。",
@@ -104,15 +138,15 @@ export const ZH_CN_MESSAGES: Record<string, string> = {
   "Could not start the local stack. Try again.": "无法启动本地服务栈。请重试。",
   "Could not run the connection check. Try again.": "无法检查连接。请重试。",
   "Setup bridge unavailable.": "设置桥接不可用。",
-  "Setup could not start. Quit Rakazo and try again.": "无法开始设置。请退出 Rakazo 后重试。",
+  "Setup could not start. Quit FeeJ and try again.": "无法开始设置。请退出 FeeJ 后重试。",
   "Enter a server address.": "请输入服务器地址。",
   "Enter a valid http:// or https:// address.": "请输入有效的 http:// 或 https:// 地址。",
   "Enter a valid server address. Public servers require HTTPS; a new local instance must use localhost.":
     "请输入有效的服务器地址。公共服务器需要 HTTPS；新的本地实例必须使用 localhost。",
   "Invalid custom headers": "自定义请求头无效",
-  "That address redirects elsewhere. Enter the final Rakazo server address.":
-    "该地址会重定向到其他位置。请输入 Rakazo 服务器的最终地址。",
-  "That address did not respond like a Rakazo server.": "该地址的响应不像 Rakazo 服务器。",
+  "That address redirects elsewhere. Enter the final FeeJ server address.":
+    "该地址会重定向到其他位置。请输入 FeeJ 服务器的最终地址。",
+  "That address did not respond like a FeeJ server.": "该地址的响应不像 FeeJ 服务器。",
   "The server answered with HTTP {status}.": "服务器返回了 HTTP {status}。",
   "Timed out reaching that address.": "连接该地址超时。",
   "Nothing is listening at that address yet.": "该地址上暂时没有任何服务在监听。",
@@ -121,7 +155,6 @@ export const ZH_CN_MESSAGES: Record<string, string> = {
   "Could not reach that address.": "无法连接该地址。",
   "A connection attempt is already running.": "已有连接尝试正在进行。",
   "Could not open that server. {detail}": "无法打开该服务器。{detail}",
-  "Could not reconnect to the saved server. {detail}": "无法重新连接已保存的服务器。{detail}",
   "The server page did not become ready.": "服务器页面未能就绪。",
   "Page failed to load.": "页面加载失败。",
   "Renderer stopped ({reason}).": "渲染进程已停止（{reason}）。",
@@ -134,8 +167,8 @@ export const ZH_CN_MESSAGES: Record<string, string> = {
   "Could not save setup. The previous instance was restored.": "无法保存设置。已恢复之前的实例。",
   "Connected, but could not save setup for the next launch. Try Continue again.":
     "已连接，但无法为下次启动保存设置。请再次点击“继续”。",
-  "The app-managed Rakazo services are not ready. Retry setup.":
-    "由应用管理的 Rakazo 服务尚未就绪。请重新设置。",
+  "The app-managed FeeJ services are not ready. Retry setup.":
+    "由应用管理的 FeeJ 服务尚未就绪。请重新设置。",
   "Docker is installed, but Docker Compose is missing. Install Docker Desktop or the docker-compose-plugin.":
     "已安装 Docker，但缺少 Docker Compose。请安装 Docker Desktop 或 docker-compose-plugin。",
   "Could not check Docker Compose. Check the output below, then retry.":
@@ -155,12 +188,14 @@ export const ZH_CN_MESSAGES: Record<string, string> = {
     "Docker 已停止响应。请启动 Docker 后重试。",
   "Docker Compose is missing. Install Docker Desktop or the docker-compose-plugin, then retry.":
     "缺少 Docker Compose。请安装 Docker Desktop 或 docker-compose-plugin 后重试。",
-  "Downloading Rakazo images failed. Check the output below, then retry.":
-    "下载 Rakazo 镜像失败。请查看下方输出后重试。",
-  "Rakazo services did not start. Check the output below, then retry.":
-    "Rakazo 服务未能启动。请查看下方输出后重试。",
+  "Downloading FeeJ images failed. Check the output below, then retry.":
+    "下载 FeeJ 镜像失败。请查看下方输出后重试。",
+  "FeeJ services did not start. Check the output below, then retry.":
+    "FeeJ 服务未能启动。请查看下方输出后重试。",
   "The stack started but the web app did not answer. Retry, and check the output below.":
     "服务栈已启动，但网页应用没有响应。请重试并查看下方输出。",
+  "Check that the desktop stack’s .env file is readable and no larger than 4 MiB, then retry.":
+    "请确认桌面应用本地服务栈的 .env 文件可读且大小不超过 4 MiB，然后重试。",
   "Could not prepare the local stack. Retry.": "无法准备本地服务栈。请重试。",
   "Could not stop the local stack. Check that Docker is running, then try again.":
     "无法停止本地服务栈。请确认 Docker 正在运行后重试。",
@@ -172,7 +207,7 @@ export const ZH_CN_MESSAGES: Record<string, string> = {
   "Next Bot": "下一个 Bot",
   "Previous Bot": "上一个 Bot",
   "Command Menu…": "命令菜单…",
-  "Toggle Sidebar": "切换边栏",
+  "Toggle Sidebar": "切换侧边栏",
   "Find…": "查找…",
   "Search Bots…": "搜索 Bot…",
   "The window closed before the app loaded.": "应用加载完成前窗口已关闭。",
@@ -181,27 +216,27 @@ export const ZH_CN_MESSAGES: Record<string, string> = {
   "Chat Details": "聊天详情",
   Help: "帮助",
   "Keyboard Shortcuts": "键盘快捷键",
-  "Downloading Rakazo failed. Check the internet connection, then retry.":
-    "无法下载 Rakazo。请检查网络连接，然后重试。",
+  "Downloading FeeJ failed. Check the internet connection, then retry.":
+    "无法下载 FeeJ。请检查网络连接，然后重试。",
   "Could not move your data from Docker. Check the output below, then retry.":
     "无法从 Docker 迁移你的数据。请查看下方输出，然后重试。",
   "The computer runtime already running is too old. Update or quit it, then retry.":
     "已在运行的电脑运行时版本过旧。请更新或退出它，然后重试。",
-  "Your Rakazo data is in a different computer runtime. Quit the one running, then retry.":
-    "你的 Rakazo 数据在另一个电脑运行时中。请退出正在运行的那个，然后重试。",
-  "Run Rakazo without Docker?": "不使用 Docker 运行 Rakazo？",
+  "Your FeeJ data is in a different computer runtime. Quit the one running, then retry.":
+    "你的 FeeJ 数据在另一个电脑运行时中。请退出正在运行的那个，然后重试。",
+  "Run FeeJ without Docker?": "不使用 Docker 运行 FeeJ？",
   "Your bots and data move over. Docker is stopped, not removed.":
-    "你的机器人和数据会一并迁移。Docker 只会被停止，不会被删除。",
+    "你的 Bot 和数据会一并迁移。Docker 只会被停止，不会被删除。",
   Move: "迁移",
   "Keep Docker": "继续使用 Docker",
   "Nothing to install.": "无需安装。",
   "Your data stays on this computer.": "你的数据保留在这台电脑上。",
   "Connect to a server you or your team already run.": "连接到你或你的团队已在运行的服务器。",
-  "Rakazo needs Docker Desktop to run on this computer.":
-    "Rakazo 需要 Docker Desktop 才能在这台电脑上运行。",
-  "Rakazo needs Docker to run on this computer.": "Rakazo 需要 Docker 才能在这台电脑上运行。",
-  "Docker Desktop is a free app that runs Rakazo in the background. Install it and open it once.":
-    "Docker Desktop 是一款免费应用，可在后台运行 Rakazo。安装并打开一次即可。",
+  "FeeJ needs Docker Desktop to run on this computer.":
+    "FeeJ 需要 Docker Desktop 才能在这台电脑上运行。",
+  "FeeJ needs Docker to run on this computer.": "FeeJ 需要 Docker 才能在这台电脑上运行。",
+  "Docker Desktop is a free app that runs FeeJ in the background. Install it and open it once.":
+    "Docker Desktop 是一款免费应用，可在后台运行 FeeJ。安装并打开一次即可。",
   "Install Docker Engine and start it.": "安装并启动 Docker Engine。",
   "Download Docker Desktop": "下载 Docker Desktop",
   "Install Docker": "安装 Docker",
@@ -210,24 +245,51 @@ export const ZH_CN_MESSAGES: Record<string, string> = {
   "Starting {app}…": "正在启动 {app}…",
   "Docker is installed but not running. Start the Docker service to continue.":
     "Docker 已安装但未运行。请启动 Docker 服务以继续。",
-  "Rakazo stopped unexpectedly.": "Rakazo 意外停止。",
+  "FeeJ stopped unexpectedly.": "FeeJ 意外停止。",
   Reload: "重新加载",
   "Mac app control": "Mac 应用控制",
   "Set up Mac app control": "设置 Mac 应用控制",
-  "Commands already work. To use apps, allow Accessibility and Screen Recording for Rakazo in System Settings, then restart Rakazo.":
-    "命令已可使用。要操作应用，请在系统设置中允许 Rakazo 使用辅助功能和屏幕录制，然后重新启动 Rakazo。",
+  "Commands already work. To use apps, allow Accessibility and Screen Recording for FeeJ in System Settings, then restart FeeJ.":
+    "命令已可使用。要操作应用，请在系统设置中允许 FeeJ 使用辅助功能和屏幕录制，然后重新启动 FeeJ。",
   "Open System Settings": "打开系统设置",
-  "Restart Rakazo": "重新启动 Rakazo",
+  "Restart FeeJ": "重新启动 FeeJ",
   "Not Now": "暂不",
-  "Restart Rakazo to finish setup": "重新启动 Rakazo 以完成设置",
+  "Restart FeeJ to finish setup": "重新启动 FeeJ 以完成设置",
   // Page apps
   "Keep on Top": "保持在最前面",
-  "Open in Rakazo": "在 Rakazo 中打开",
+  "Open in FeeJ": "在 FeeJ 中打开",
   "Uninstall…": "卸载…",
   "Uninstall {name}?": "要卸载“{name}”吗？",
   Uninstall: "卸载",
-  "Allow {name} to ask its bot?": "允许“{name}”向它的机器人提问吗？",
+  "Allow {name} to ask its bot?": "允许“{name}”向它的 Bot 提问吗？",
   "Allow {name} to show notifications?": "允许“{name}”显示通知吗？",
   "{name} was removed.": "“{name}”已被移除。",
   "Move to Trash": "移到废纸篓",
+  "Can't read this part of the screen.": "无法读取屏幕的这一部分。",
+  "Click something to ask about it, or drag to select an area.":
+    "点击要提问的内容，或拖动以选择区域。",
+  "Drag the app into the list and turn it on.": "将应用拖入列表并打开对应的开关。",
+  "Return to FeeJ": "返回 FeeJ",
+  "Point and Ask works in other apps. Move FeeJ out of the way.":
+    "“指向提问”可用于其他应用。请将 FeeJ 窗口移到一边。",
+  "Can't tell which window is on top here.": "无法判断这里哪个窗口在最上层。",
+  "Password fields can't be picked.": "无法选择密码栏。",
+  "Picking isn't available on this desktop. Press Enter to ask without picking.":
+    "此桌面无法选择。按 Enter 键可直接提问。",
+  "Point and Ask": "指向提问",
+  "Region of {app}": "{app} 的区域",
+  Screen: "屏幕",
+  "Screen region": "屏幕区域",
+  "This looks like a password or key, so it can't be picked.":
+    "这看起来像密码或密钥，因此无法选择。",
+  "This window is private, so it can't be picked.": "此窗口是隐私窗口，因此无法选择。",
+  "To pick a region, allow FeeJ in System Settings > Privacy & Security > Screen Recording.":
+    "要选择区域，请在“系统设置 > 隐私与安全性 > 录屏与系统录音”中允许 FeeJ。",
+  "To pick, allow FeeJ in System Settings > Privacy & Security > Accessibility.":
+    "要进行选择，请在“系统设置 > 隐私与安全性 > 辅助功能”中允许 FeeJ。",
+  "Turn on accessibility support to pick.": "请打开辅助功能支持以进行选择。",
+  "Can’t reach FeeJ Cloud": "无法连接到 FeeJ Cloud",
+  "Can’t reach {host}": "无法连接到 {host}",
+  "Reconnecting…": "正在重新连接…",
+  "Switch server": "切换服务器",
 };

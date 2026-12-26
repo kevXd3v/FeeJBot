@@ -3,27 +3,37 @@ import {
   adminDeploymentModel,
   assertModelProviderAllowed,
   cleanUpUnsavedSecret,
+  DEPLOYMENT_GATEWAY_PROVIDER,
   DEPLOYMENT_MODEL_RECORD,
   deploymentModelProviders,
+  deploymentModelSecret,
   finishSecretCleanup,
-  loadAdminDeploymentModelKey,
+  loadAdminDeploymentConnection,
   modelCreditOfferings,
+  prepareOpenAiCompatibleConnect,
   recordSecretCleanup,
   savedSecretIn,
   verifyCatalogProviderApiKey,
+  verifyDeploymentGatewayKey,
+  verifyOpenAiCompatibleApiKey,
 } from "@rakazo/adapters";
 import type { Actor, DeploymentModelSettings, DeploymentModelUpdate } from "@rakazo/contracts";
-import { canonicalPiProviderId } from "@rakazo/contracts";
+import {
+  assertHeaderSafeApiKey,
+  canonicalPiProviderId,
+  OPENAI_COMPATIBLE_PROVIDER_ID,
+  usableModelId,
+} from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import { Prisma, recordSecurityEvent, runAsSystem, withTransactionRetry } from "@rakazo/db";
 import { requireAdmin } from "../auth/admins.js";
 import type { RouterDeps } from "../router.js";
-import { modelConnectionErrorMessage } from "./model-credentials.js";
+import { modelConnectionRefusal } from "./model-credentials.js";
 
 export type DeploymentModelSettingsDeps = Pick<
   RouterDeps,
   "prisma" | "secrets" | "jobs" | "billing" | "modelConnectionFetch" | "modelConnectionCheck"
-> & { env: Pick<RouterDeps["env"], "adminEmails"> };
+> & { env: Pick<RouterDeps["env"], "adminEmails" | "mcpAllowPrivateEndpoint"> };
 
 const SAVED = {
   deploymentModelProvider: true,
@@ -43,17 +53,29 @@ function available(
   );
 }
 
-function view(
+async function view(
   deps: DeploymentModelSettingsDeps,
   saved: SavedSettings | null,
-): DeploymentModelSettings {
+): Promise<DeploymentModelSettings> {
   const canSet = available(deps, saved);
   const active = canSet ? adminDeploymentModel(saved) : null;
+  const endpoint =
+    active?.provider === OPENAI_COMPATIBLE_PROVIDER_ID
+      ? await loadAdminDeploymentConnection(deps.secrets, active.cipher, active.provider)
+      : undefined;
+  const providers = canSet ? deploymentModelProviders() : [];
+  const keySaved = endpoint
+    ? Boolean(endpoint.apiKey)
+    : Boolean(saved?.deploymentModelCredentialCipher);
   return {
+    baseUrl: endpoint?.baseUrl,
     provider: active?.provider ?? null,
     modelId: active?.modelId ?? null,
-    keySaved: Boolean(saved?.deploymentModelCredentialCipher),
-    providers: canSet ? deploymentModelProviders() : [],
+    keySaved,
+    providers,
+    ...(!active && providers.some(({ id }) => id === DEPLOYMENT_GATEWAY_PROVIDER)
+      ? { suggestedProvider: DEPLOYMENT_GATEWAY_PROVIDER }
+      : {}),
   };
 }
 
@@ -82,20 +104,21 @@ export async function updateDeploymentModelSettings(
   signal?: AbortSignal,
 ): Promise<DeploymentModelSettings> {
   await requireAdmin(deps, actor.userId);
-  const data =
+  const { data, keptSecret } =
     input.provider === null
       ? {
-          deploymentModelProvider: null,
-          deploymentModelId: null,
-          deploymentModelCredentialCipher: null,
+          keptSecret: null,
+          data: {
+            deploymentModelProvider: null,
+            deploymentModelId: null,
+            deploymentModelCredentialCipher: null,
+          },
         }
       : await prepareModel(deps, actor, input, signal);
   const newSecret =
-    input.provider !== null && input.apiKey
-      ? deploymentSecret(data.deploymentModelCredentialCipher!)
+    !keptSecret && data.deploymentModelCredentialCipher
+      ? deploymentSecret(data.deploymentModelCredentialCipher)
       : undefined;
-  const keptSecret =
-    input.provider !== null && !input.apiKey ? data.deploymentModelCredentialCipher : null;
 
   const result = await withTransactionRetry(() =>
     runAsSystem("update the deployment model", () =>
@@ -176,14 +199,54 @@ async function prepareModel(
     (entry) => canonicalPiProviderId(entry.id) === canonicalPiProviderId(input.provider),
   );
   if (!provider) throw new ClientError("BAD_REQUEST", "Choose a provider that connects with a key");
-  if (!provider.models.some((model) => model.id === input.modelId))
-    throw new ClientError("BAD_REQUEST", "Unknown model for this provider");
-
-  let cipher: string;
-  if (input.apiKey) {
-    await verifyKey(deps, provider.id, input.modelId, input.apiKey, signal);
+  const previousCipher =
+    previous?.deploymentModelProvider === provider.id
+      ? previous.deploymentModelCredentialCipher
+      : null;
+  let plaintext: string | undefined;
+  if (provider.customEndpoint) {
+    if (!usableModelId(input.modelId)) throw new ClientError("BAD_REQUEST", "Enter a model ID");
+    const saved =
+      previousCipher && !input.apiKey
+        ? await loadAdminDeploymentConnection(deps.secrets, previousCipher, provider.id)
+        : undefined;
+    try {
+      const endpoint = prepareOpenAiCompatibleConnect(input, {
+        allowPrivate: deps.env.mcpAllowPrivateEndpoint,
+      });
+      assertHeaderSafeApiKey(endpoint.apiKey);
+      if (saved?.baseUrl !== endpoint.baseUrl) {
+        await verifyOpenAiCompatibleApiKey(endpoint, deps.modelConnectionFetch, signal);
+        plaintext = JSON.stringify({
+          kind: "openai_compatible",
+          baseUrl: endpoint.baseUrl,
+          apiKey: endpoint.apiKey,
+        });
+      }
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      throw modelConnectionRefusal(error, { apiKey: input.apiKey });
+    }
+  } else {
+    if (!provider.models.some((model) => model.id === input.modelId))
+      throw new ClientError("BAD_REQUEST", "Unknown model for this provider");
+    if (input.apiKey) {
+      await verifyKey(deps, provider.id, input.modelId, input.apiKey, signal);
+      plaintext = deploymentModelSecret(provider.id, input.apiKey);
+    } else if (previousCipher && previous?.deploymentModelId !== input.modelId) {
+      const { apiKey } = await loadAdminDeploymentConnection(
+        deps.secrets,
+        previousCipher,
+        provider.id,
+      );
+      if (!apiKey) throw new ClientError("BAD_REQUEST", "Enter an API key");
+      await verifyKey(deps, provider.id, input.modelId, apiKey, signal);
+    }
+  }
+  let cipher = previousCipher;
+  if (plaintext) {
     const sealed = await deps.secrets.put(
-      JSON.stringify({ kind: "api_key", key: input.apiKey }),
+      plaintext,
       {
         operationId: "deployment-model",
         traceId: "deployment-model",
@@ -194,22 +257,15 @@ async function prepareModel(
       { recordId: DEPLOYMENT_MODEL_RECORD },
     );
     cipher = sealed.ciphertext;
-  } else {
-    if (
-      previous?.deploymentModelProvider !== provider.id ||
-      !previous.deploymentModelCredentialCipher
-    )
-      throw new ClientError("BAD_REQUEST", "Enter an API key");
-    cipher = previous.deploymentModelCredentialCipher;
-    if (previous.deploymentModelId !== input.modelId) {
-      const key = await loadAdminDeploymentModelKey(deps.secrets, cipher);
-      await verifyKey(deps, provider.id, input.modelId, key, signal);
-    }
   }
+  if (!cipher) throw new ClientError("BAD_REQUEST", "Enter an API key");
   return {
-    deploymentModelProvider: provider.id,
-    deploymentModelId: input.modelId,
-    deploymentModelCredentialCipher: cipher,
+    keptSecret: plaintext ? null : cipher,
+    data: {
+      deploymentModelProvider: provider.id,
+      deploymentModelId: input.modelId,
+      deploymentModelCredentialCipher: cipher,
+    },
   };
 }
 
@@ -222,6 +278,10 @@ async function verifyKey(
   signal?: AbortSignal,
 ) {
   try {
+    if (provider === DEPLOYMENT_GATEWAY_PROVIDER) {
+      await verifyDeploymentGatewayKey(apiKey, deps.modelConnectionFetch, signal);
+      return;
+    }
     await verifyCatalogProviderApiKey({ provider, apiKey }, deps.modelConnectionFetch, signal);
     await deps.modelConnectionCheck?.(
       { provider, id: modelId, apiKey },
@@ -230,11 +290,7 @@ async function verifyKey(
   } catch (error) {
     // A cancelled save is not a rejected key.
     if (signal?.aborted) throw error;
-    // The checks refuse a key with plain errors, as for a member's own connection.
-    throw new ClientError(
-      "BAD_REQUEST",
-      modelConnectionErrorMessage(error, "Invalid model connection", { apiKey }),
-    );
+    throw modelConnectionRefusal(error, { apiKey });
   }
 }
 

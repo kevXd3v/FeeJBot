@@ -12,7 +12,7 @@ const DEV_MEETING_SIGNING_KEY = "test-only-meeting-signing-key-change-before-pro
 const EXAMPLE_ENCRYPTION_KEY_PLACEHOLDER = "replace-with-64-random-hex-characters";
 
 const RUNTIME_SECRETS_ERROR =
-  "Set BETTER_AUTH_SECRET and ENCRYPTION_KEY to long random strings before starting Rakazo outside local development or tests.";
+  "Set BETTER_AUTH_SECRET and ENCRYPTION_KEY to long random strings before starting FeeJ outside local development or tests.";
 
 const DEDICATED_SECRET_PLACEHOLDERS = new Set([
   DEV_SUPERVISOR_TOKEN_PLACEHOLDER,
@@ -152,9 +152,10 @@ export function resolveUpdaterToken(env: NodeJS.ProcessEnv = process.env): strin
  * Same XOR rationale as `hasValidBearerToken` below.
  */
 export function timingSafeStringEqual(supplied: string | undefined, expected: string): boolean {
+  if (supplied === undefined) return false;
   const encoder = new TextEncoder();
   const actual = encoder.encode(expected);
-  const candidate = encoder.encode(supplied ?? "");
+  const candidate = encoder.encode(supplied);
   if (actual.length !== candidate.length) return false;
   let difference = 0;
   for (let index = 0; index < actual.length; index += 1) {
@@ -173,7 +174,7 @@ export function timingSafeStringEqual(supplied: string | undefined, expected: st
  */
 export function hasValidBearerToken(authorization: string | undefined, expectedToken: string) {
   const supplied =
-    authorization?.slice(0, 7).toLowerCase() === "bearer " ? authorization.slice(7) : "";
+    authorization?.slice(0, 7).toLowerCase() === "bearer " ? authorization.slice(7) : undefined;
   return timingSafeStringEqual(supplied, expectedToken);
 }
 

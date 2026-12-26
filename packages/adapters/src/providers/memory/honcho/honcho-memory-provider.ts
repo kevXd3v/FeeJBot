@@ -8,7 +8,7 @@ import type {
   SemanticMemoryResult,
   SemanticMemorySaveRequest,
 } from "@rakazo/adapter-kit";
-import { byteLength } from "@rakazo/core";
+import { byteLength, withAbort } from "@rakazo/core";
 import {
   assertLocalServiceBaseUrlSync,
   LocalServiceHost,
@@ -70,7 +70,7 @@ export function honchoBotPeerId(botId: string): string {
   return honchoResourceId(`${BOT_PEER_PREFIX}${botId}`);
 }
 
-/** Peer IDs Rakazo creates and writes to: the shared Space peer and every bot peer. */
+/** Peer IDs FeeJ creates and writes to: the shared Space peer and every bot peer. */
 export function isReservedHonchoPeerId(peerId: string): boolean {
   return peerId === SHARED_PEER_ID || peerId.startsWith(BOT_PEER_PREFIX);
 }
@@ -113,9 +113,9 @@ function parseHonchoConnection(
   if (userPeerId && !/^[A-Za-z0-9_-]{1,512}$/.test(userPeerId)) {
     throw new Error("userPeerId may contain only letters, digits, '_' and '-'");
   }
-  // Rakazo writes to its own peers, so a user peer that aliases one would not stay read-only.
+  // FeeJ writes to its own peers, so a user peer that aliases one would not stay read-only.
   if (userPeerId && isReservedHonchoPeerId(userPeerId)) {
-    throw new Error("userPeerId uses a peer ID reserved for Rakazo");
+    throw new Error("userPeerId uses a peer ID reserved for FeeJ");
   }
   // A user peer only exists in a workspace another Honcho app already writes to.
   if (userPeerId && !workspaceId) {
@@ -210,7 +210,7 @@ function recallQuery(query: string, subject = "this Space"): string {
 }
 
 export class HonchoMemoryProvider implements SemanticMemoryProvider {
-  private readonly ensured = new Map<string, Promise<boolean>>();
+  private readonly ensured = new Map<string, Promise<SemanticMemoryResponse>>();
   private readonly localHost?: LocalServiceHost;
 
   constructor(
@@ -248,7 +248,11 @@ export class HonchoMemoryProvider implements SemanticMemoryProvider {
     };
   }
 
-  /** Peers are get-or-create; remember success per provider so each run pays for it once. */
+  /**
+   * Peers are get-or-create; remember success per provider so each run pays for it once. The
+   * shared setup runs on each request's own timeout, not one caller's signal, so a caller that
+   * cancels stops waiting without failing the others.
+   */
   private async ensurePeers(
     connection: HonchoConnectionConfig,
     workspaceId: string,
@@ -257,17 +261,24 @@ export class HonchoMemoryProvider implements SemanticMemoryProvider {
   ): Promise<SemanticMemoryResponse> {
     const key = [workspaceId, ...peerIds].join("\n");
     let pending = this.ensured.get(key);
-    let error = "";
     if (!pending) {
-      pending = ensureHonchoPeers(connection, workspaceId, peerIds, signal).then((result) => {
-        if (!result.ok) error = result.error;
-        return result.ok;
+      const setup: Promise<SemanticMemoryResponse> = ensureHonchoPeers(
+        connection,
+        workspaceId,
+        peerIds,
+      ).then((result) => {
+        if (!result.ok && this.ensured.get(key) === setup) this.ensured.delete(key);
+        return result;
       });
-      this.ensured.set(key, pending);
+      pending = setup;
+      this.ensured.set(key, setup);
     }
-    if (await pending) return { ok: true, value: undefined };
-    this.ensured.delete(key);
-    return { ok: false, error: error || "Honcho peers could not be created." };
+    try {
+      return await withAbort(pending, signal, "Honcho request aborted.");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Honcho request aborted.";
+      return { ok: false, error: message };
+    }
   }
 
   async recall(
@@ -307,7 +318,7 @@ export class HonchoMemoryProvider implements SemanticMemoryProvider {
       perspectives.map(async ({ entity, ...perspective }) => {
         const [result, conclusions] = await Promise.all([
           honchoPeerChat(connection.value, workspaceId, perspective, context.signal),
-          // Only Rakazo's own facts are cited, so forget never reaches the user peer.
+          // Only FeeJ's own facts are cited, so forget never reaches the user peer.
           observers.includes(entity)
             ? queryHonchoConclusions(
                 connection.value,
@@ -379,7 +390,7 @@ export class HonchoMemoryProvider implements SemanticMemoryProvider {
     context: AdapterContext,
   ): Promise<SemanticMemoryResponse> {
     if (request.source.kind === "history") {
-      // Compaction summaries stay in Rakazo; Honcho holds durable facts only.
+      // Compaction summaries stay in FeeJ; Honcho holds durable facts only.
       return { ok: true, value: undefined };
     }
     const content = request.content.trim();

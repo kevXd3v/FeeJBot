@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import type { IncomingHttpHeaders } from "node:http";
 import type { Readable } from "node:stream";
 
@@ -67,12 +68,64 @@ export function rewrittenNovncHeaders(headers: IncomingHttpHeaders): IncomingHtt
   return { ...rest, "cache-control": "no-store, no-transform" };
 }
 
+let stockClipboardModule: string | undefined;
+
+function stockClipboard() {
+  const bridge = readFileSync(
+    new URL("../../../infra/sandboxes/computer/clipboard-bridge.js", import.meta.url),
+    "utf8",
+  );
+  return `<script type="module">
+import UI from "./app/ui.js";
+${bridge}
+let active;
+let detach;
+const syncClipboard = () => {
+  const rfb = UI.rfb;
+  if (rfb === active) return;
+  detach?.();
+  active = rfb;
+  if (!rfb) return;
+  const paste = attachHostClipboardPaste(rfb, {
+    accepts: (event) => event.target instanceof HTMLCanvasElement,
+  });
+  const copy = attachRemoteClipboardCopy(rfb, { accepts: () => !rfb.viewOnly });
+  // noVNC maps the Mac Command key to a Linux modifier that editors do not use for Copy.
+  const copyChord = (event) => {
+    if (rfb.viewOnly || !(event.target instanceof HTMLCanvasElement) || !event.metaKey || event.altKey ||
+        event.ctrlKey || event.shiftKey || event.code !== "KeyC" || !isRfbConnected(rfb)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (event.type === "keyup" || event.repeat) return;
+    const send = rfb.sendKey.bind(rfb);
+    releaseModifierKeys(send);
+    send(KEYSYM.Control_L, "ControlLeft", true);
+    send(0x63, "KeyC", true);
+    send(0x63, "KeyC", false);
+    send(KEYSYM.Control_L, "ControlLeft", false);
+  };
+  window.addEventListener("keydown", copyChord, true);
+  window.addEventListener("keyup", copyChord, true);
+  detach = () => {
+    paste();
+    copy();
+    window.removeEventListener("keydown", copyChord, true);
+    window.removeEventListener("keyup", copyChord, true);
+  };
+};
+new MutationObserver(syncClipboard).observe(document.documentElement, {
+  attributes: true, attributeFilter: ["class"],
+});
+syncClipboard();
+</script>`;
+}
+
 /**
  * Replace both storages, keep browser extensions from taking the page down, and report the
  * screen's state to the app. Extension content scripts run inside the sandboxed document too;
  * one reading storage throws a SecurityError that noVNC's global error handler would otherwise
  * show in place of the screen. The app cannot see into the frame, so the page posts "loading" as
- * soon as it runs and then follows noVNC's connection classes (which Rakazo's own embed page
+ * soon as it runs and then follows noVNC's connection classes (which FeeJ's own embed page
  * sets as well) and its status bar.
  */
 export function injectNovncStorageShim(
@@ -114,6 +167,16 @@ export function injectNovncStorageShim(
       window.ReactNativeWebView?.postMessage(JSON.stringify({ rakazoScreen }));
     } catch {}
   };
+  // Only signal activity. Neither keystrokes nor coordinates leave the screen.
+  if (!${viewOnly}) {
+    let nextPulse = 0;
+    const input = () => {
+      if (Date.now() < nextPulse) return;
+      nextPulse = Date.now() + 5000;
+      report("input");
+    };
+    for (const event of ["keydown", "pointerdown", "wheel"]) window.addEventListener(event, input, true);
+  }
   // A reconnected screen takes the keyboard back when the app asks; nothing else is accepted.
   window.addEventListener("message", (event) => {
     const data = event.data;
@@ -131,7 +194,7 @@ export function injectNovncStorageShim(
     } catch {}
   });
   // The mobile app types through window.rakazoComputerKeyboard and treats its presence as "ready".
-  // Rakazo's own embed page installs that bridge itself, in the same run that builds the canvas; a
+  // FeeJ's own embed page installs that bridge itself, in the same run that builds the canvas; a
   // stock noVNC page has none, so the app's keys would wait for it forever. This one hands keys to
   // noVNC's canvas, where its keyboard handler sends them. noVNC builds the canvas before it
   // connects and ignores keys until then, so on a page that sets noVNC's connection classes the
@@ -176,7 +239,7 @@ export function injectNovncStorageShim(
     };
   };
   let last = "";
-  // Pages that never set noVNC's classes (older Rakazo embed images) still build their viewer
+  // Pages that never set noVNC's classes (older FeeJ embed images) still build their viewer
   // canvas, which is as far as they can be followed.
   let classed = false;
   const sync = () => {
@@ -221,6 +284,10 @@ export function injectNovncStorageShim(
   else observe();
 })();
 </script>`;
+  if (!viewOnly && /<script\b[^>]*\bsrc=["'](?:\.\/)?app\/ui\.js["']/i.test(html)) {
+    stockClipboardModule ??= stockClipboard();
+    html = html.replace("</head>", () => stockClipboardModule + "</head>");
+  }
   return html.includes("<head>")
     ? html.replace("<head>", `<head>${shim}`)
     : html.replace(/<script\b/i, `${shim}<script`);

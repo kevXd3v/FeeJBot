@@ -32,6 +32,9 @@ describe("ending a deactivated account's access", () => {
     const deps = {
       prisma: {
         session: { deleteMany: step("sessions", true) },
+        verification: { deleteMany: step("operator links") },
+        pageApp: { deleteMany: step("page apps") },
+        desktopPushDevice: { deleteMany: step("desktop pushes") },
         callPushDevice: { deleteMany: step("call pushes") },
         messagingLinkCode: { deleteMany: step("link codes") },
         bot: { updateMany: step("screens") },
@@ -46,9 +49,12 @@ describe("ending a deactivated account's access", () => {
     await expect(endDeactivatedAccess(deps, "user-1")).rejects.toThrow(AggregateError);
     expect(calls).toEqual([
       "sessions",
+      "operator links",
       "pushes",
+      "desktop pushes",
       "call pushes",
       "link codes",
+      "page apps",
       "screens",
       "left space-2",
       "notify",

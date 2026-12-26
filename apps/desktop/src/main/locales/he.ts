@@ -3,10 +3,19 @@ export const HE_MESSAGES: Record<string, string> = {
   "Check for Updates…": "בדיקת עדכונים…",
   "Computer Access…": "גישה למחשב…",
   "Revoke Local Computer Access": "ביטול הגישה למחשב המקומי",
-  "Change Rakazo Server…": "החלפת שרת Rakazo…",
+  "Change FeeJ Server…": "החלפת שרת FeeJ…",
+  "Switch Server": "החלפת שרת",
+  "Open Server in New Window": "פתיחת שרת בחלון חדש",
+  "Add Server…": "הוספת שרת…",
   "Hide {name}": "הסתרת {name}",
   "Hide Others": "הסתרת אחרים",
   "Show All": "הצגת הכל",
+  "Quick Ask": "שאלה מהירה",
+  "Open FeeJ": "פתיחת FeeJ",
+  "Recent Bots": "בוטים אחרונים",
+  "{name}, unread": "{name}, לא נקרא",
+  "1 unread chat": "צ׳אט אחד שלא נקרא",
+  "{count} unread chats": "{count} צ׳אטים שלא נקראו",
   "Quit {name}": "יציאה מ-{name}",
   "Quit and Stop Bots": "יציאה ועצירת הבוטים",
   File: "קובץ",
@@ -39,34 +48,59 @@ export const HE_MESSAGES: Record<string, string> = {
   "Checking for Updates…": "בודק עדכונים…",
   "Downloading Update…": "מוריד עדכון…",
   "Restart to Update…": "הפעלה מחדש לעדכון…",
-  "Downloading Rakazo {version}…": "מוריד את Rakazo {version}…",
-  "Rakazo {version} is ready to install.": "Rakazo {version} מוכן להתקנה.",
+  "Installing Update…": "מתקין עדכון…",
+  "Downloading FeeJ {version}…": "מוריד את FeeJ {version}…",
+  "FeeJ {version} is ready to install.": "FeeJ {version} מוכן להתקנה.",
   Restart: "הפעלה מחדש",
   Later: "אחר כך",
   "Could not install the update.": "לא ניתן היה להתקין את העדכון.",
   "Could not check for updates.": "לא ניתן היה לבדוק אם יש עדכונים.",
-  "Rakazo is up to date.": "Rakazo מעודכן.",
+  "FeeJ is up to date.": "FeeJ מעודכן.",
   "Version {version}": "גרסה {version}",
   "Automatic updates are turned off for this install.": "העדכונים האוטומטיים כבויים בהתקנה הזו.",
   "Automatic updates only run in an installed build.": "עדכונים אוטומטיים פועלים רק בגרסה מותקנת.",
   "No desktop releases are published for this build yet.":
     "עדיין לא פורסמו גרסאות שולחן עבודה עבור ה-build הזה.",
-  "Move Rakazo to Applications to install updates.":
-    "יש להעביר את Rakazo לתיקיית ״יישומים״ כדי להתקין עדכונים.",
+  "Move FeeJ to Applications to install updates.":
+    "יש להעביר את FeeJ לתיקיית ״יישומים״ כדי להתקין עדכונים.",
   "Free up disk space to install updates.": "יש לפנות מקום בדיסק כדי להתקין עדכונים.",
-  "This update could not be verified. Reinstall Rakazo from a trusted download.":
-    "לא ניתן היה לאמת את העדכון הזה. יש להתקין מחדש את Rakazo מהורדה מהימנה.",
+  "This update could not be verified. Reinstall FeeJ from a trusted download.":
+    "לא ניתן היה לאמת את העדכון הזה. יש להתקין מחדש את FeeJ מהורדה מהימנה.",
   "The update could not be completed. Try again later.":
     "לא ניתן היה להשלים את העדכון. כדאי לנסות שוב מאוחר יותר.",
   "Could not reach the update server.": "לא ניתן היה להתחבר לשרת העדכונים.",
+  "Let your voice provider read and control {app} while you talk?":
+    "לאפשר לספק השירות הקולי לקרוא את התוכן של {app} ולשלוט ביישום במהלך השיחה?",
+  "It will receive your audio and window text, and may see images of the whole app window.":
+    "הספק יקבל את השמע שלך ואת הטקסט שבחלון, וייתכן שיוכל לראות תמונות של חלון היישום כולו.",
+  "Allow hands-free Live on this device": "לאפשר שימוש ב-Live ללא ידיים במכשיר הזה",
+  "Hands-free Live can switch apps, click and fill empty fields without asking. Nearby voices or misleading screens could trigger actions.":
+    "במצב ללא ידיים, Live יכול לעבור בין אפליקציות, ללחוץ ולמלא שדות ריקים בלי לבקש אישור. קולות בסביבה או תוכן מטעה על המסך עלולים להפעיל פעולות.",
+  "Allow and start Live": "אישור והפעלת Live",
+  "Allow {provider} to control apps when you start Live?":
+    "לאפשר ל־{provider} לשלוט ביישומים בעת הפעלת Live?",
+  "Live starts with {app} and can switch apps. {provider} receives your audio, window text and images of app windows. This applies to future Live sessions on this device. You can forget this approval in Live control settings.":
+    "השימוש ב־Live מתחיל ב־{app} ויכול לעבור ליישומים אחרים. {provider} יקבל את השמע שלך, טקסט מחלונות ותמונות של חלונות היישומים. האישור יחול גם על הפעלות עתידיות של Live במכשיר הזה. אפשר לבטל את האישור בהגדרות השליטה בזמן אמת.",
+  "your voice provider": "ספק הקול שלך",
+  "{provider} receives your audio and can read and control apps you ask Live to open, including seeing images of their windows. You can forget this approval in Live control settings.":
+    "{provider} יקבל את השמע שלך ויוכל לקרוא את תוכן היישומים שפתיחתם התבקשה דרך Live, לשלוט בהם ולראות תמונות של החלונות שלהם. אפשר לבטל את האישור בהגדרות השליטה בזמן אמת.",
+  "{provider} receives your commands as text and can read and control apps, including seeing images of their windows. Audio stays on this Mac unless you turn off local transcription. You can forget this approval in Live control settings.":
+    "{provider} יקבל את הפקודות שלך כטקסט ויוכל לקרוא את תוכן היישומים, לשלוט בהם ולראות תמונות של החלונות שלהם. השמע נשאר ב־Mac הזה כל עוד התמלול המקומי מופעל. אפשר לבטל את האישור בהגדרות השליטה בזמן אמת.",
+  "Allow your voice provider to read and control apps you switch to during this session, starting with {app}?":
+    "לאפשר לספק הקול לקרוא את תוכן היישומים שאליהם עוברים במהלך ההפעלה הזו ולשלוט בהם, החל מ־{app}?",
+  "Live control": "שליטה בזמן אמת",
+  "Click the app you want to control by voice.": "יש ללחוץ על היישום שבו רוצים לשלוט באמצעות הקול.",
+  "Start live control": "התחלת שליטה בזמן אמת",
   "Allow local computer access?": "לאפשר גישה למחשב המקומי?",
   "Allow bots to use this computer?": "לאפשר לבוטים להשתמש במחשב הזה?",
+  "Let a bot browse through this computer?": "לאפשר לבוט לגלוש באינטרנט דרך המחשב הזה?",
+  "Approved sites": "אתרים מורשים",
   Cancel: "ביטול",
   Allow: "אישור",
   "Bots on {host} can run commands, read and change files, and launch apps with your account’s permissions. You can revoke access in Settings.":
     "בוטים ב-{host} יכולים להריץ פקודות, לקרוא ולשנות קבצים ולפתוח אפליקציות עם ההרשאות של החשבון שלך. אפשר לבטל את הגישה בהגדרות.",
-  "Bots on this local instance can run commands, read and change files, and launch apps with your account’s permissions. You can revoke access from the app menu.":
-    "בוטים במופע המקומי הזה יכולים להריץ פקודות, לקרוא ולשנות קבצים ולפתוח אפליקציות עם ההרשאות של החשבון שלך. אפשר לבטל את הגישה מתפריט האפליקציה.",
+  "Bots on this local instance can run commands, read and change files, and launch apps with your account’s permissions. You can turn it off in Settings.":
+    "בוטים במופע המקומי הזה יכולים להריץ פקודות, לקרוא ולשנות קבצים ולפתוח אפליקציות עם ההרשאות של החשבון שלך. אפשר לכבות אותה בהגדרות.",
   "Local computer access requires an app-managed local instance.":
     "גישה למחשב המקומי דורשת מופע מקומי שהאפליקציה מנהלת.",
   "Local server is unavailable": "השרת המקומי לא זמין",
@@ -74,13 +108,13 @@ export const HE_MESSAGES: Record<string, string> = {
     "כבר מתבצע ניסיון התחברות. יש לבטל אותו ולנסות שוב.",
   "Could not open browser sign-in. Close other sign-in attempts and retry.":
     "לא ניתן היה לפתוח התחברות בדפדפן. יש לסגור ניסיונות התחברות אחרים ולנסות שוב.",
-  "Sign-in callback rejected. Return to Rakazo to retry.":
-    "תגובת ההתחברות נדחתה. יש לחזור ל-Rakazo כדי לנסות שוב.",
-  "You can close this tab and return to Rakazo.": "אפשר לסגור את הכרטיסייה הזו ולחזור ל-Rakazo.",
-  "Set up Rakazo": "הגדרת Rakazo",
-  "Quit Rakazo": "יציאה מ-Rakazo",
-  "Welcome to Rakazo": "ברוכים הבאים ל-Rakazo",
-  "Choose where Rakazo runs.": "בחרו איפה Rakazo יפעל.",
+  "Sign-in callback rejected. Return to FeeJ to retry.":
+    "תגובת ההתחברות נדחתה. יש לחזור ל-FeeJ כדי לנסות שוב.",
+  "You can close this tab and return to FeeJ.": "אפשר לסגור את הכרטיסייה הזו ולחזור ל-FeeJ.",
+  "Set up FeeJ": "הגדרת FeeJ",
+  "Quit FeeJ": "יציאה מ-FeeJ",
+  "Welcome to FeeJ": "ברוכים הבאים ל-FeeJ",
+  "Choose where FeeJ runs.": "בחרו איפה FeeJ יפעל.",
   Instance: "מופע",
   "This computer": "המחשב הזה",
   "Existing instance": "מופע קיים",
@@ -93,15 +127,15 @@ export const HE_MESSAGES: Record<string, string> = {
   Continue: "המשך",
   Retry: "ניסיון חוזר",
   "Getting ready…": "מתכוננים…",
-  "Downloading Rakazo…": "מוריד את Rakazo…",
-  "Starting Rakazo…": "מפעיל את Rakazo…",
+  "Downloading FeeJ…": "מוריד את FeeJ…",
+  "Starting FeeJ…": "מפעיל את FeeJ…",
   "Almost ready…": "כמעט מוכן…",
-  "Rakazo is ready.": "Rakazo מוכן.",
+  "FeeJ is ready.": "FeeJ מוכן.",
   "{size} downloaded": "הורדו {size}",
   "{done} of {total}": "{done} מתוך {total}",
   "Connecting…": "מתחבר…",
   "Checking…": "בודק…",
-  "Rakazo answered at {url}.": "Rakazo הגיב בכתובת {url}.",
+  "FeeJ answered at {url}.": "FeeJ הגיב בכתובת {url}.",
   "Enter a server address first.": "יש להזין קודם כתובת שרת.",
   "Could not save that address.": "לא ניתן היה לשמור את הכתובת הזו.",
   "Could not save that address. Try again.": "לא ניתן היה לשמור את הכתובת הזו. כדאי לנסות שוב.",
@@ -111,16 +145,16 @@ export const HE_MESSAGES: Record<string, string> = {
     "לא ניתן היה להפעיל את ה-Stack המקומי. כדאי לנסות שוב.",
   "Could not run the connection check. Try again.": "לא ניתן היה לבדוק את החיבור. כדאי לנסות שוב.",
   "Setup bridge unavailable.": "גשר ההגדרה לא זמין.",
-  "Setup could not start. Quit Rakazo and try again.":
-    "לא ניתן היה להתחיל את ההגדרה. יש לצאת מ-Rakazo ולנסות שוב.",
+  "Setup could not start. Quit FeeJ and try again.":
+    "לא ניתן היה להתחיל את ההגדרה. יש לצאת מ-FeeJ ולנסות שוב.",
   "Enter a server address.": "יש להזין כתובת שרת.",
   "Enter a valid http:// or https:// address.": "יש להזין כתובת http:// או https:// תקינה.",
   "Enter a valid server address. Public servers require HTTPS; a new local instance must use localhost.":
     "יש להזין כתובת שרת תקינה. שרתים ציבוריים מחייבים HTTPS; מופע מקומי חדש חייב להשתמש ב-localhost.",
   "Invalid custom headers": "כותרות מותאמות אישית לא תקינות",
-  "That address redirects elsewhere. Enter the final Rakazo server address.":
-    "הכתובת הזו מפנה למקום אחר. יש להזין את הכתובת הסופית של שרת Rakazo.",
-  "That address did not respond like a Rakazo server.": "הכתובת הזו לא הגיבה כמו שרת Rakazo.",
+  "That address redirects elsewhere. Enter the final FeeJ server address.":
+    "הכתובת הזו מפנה למקום אחר. יש להזין את הכתובת הסופית של שרת FeeJ.",
+  "That address did not respond like a FeeJ server.": "הכתובת הזו לא הגיבה כמו שרת FeeJ.",
   "The server answered with HTTP {status}.": "השרת הגיב עם HTTP {status}.",
   "Timed out reaching that address.": "תם הזמן לחיבור לכתובת הזו.",
   "Nothing is listening at that address yet.": "עדיין אין שום דבר שמאזין בכתובת הזו.",
@@ -129,8 +163,6 @@ export const HE_MESSAGES: Record<string, string> = {
   "Could not reach that address.": "לא ניתן היה להגיע לכתובת הזו.",
   "A connection attempt is already running.": "כבר מתבצע ניסיון חיבור.",
   "Could not open that server. {detail}": "לא ניתן היה לפתוח את השרת הזה. {detail}",
-  "Could not reconnect to the saved server. {detail}":
-    "לא ניתן היה להתחבר מחדש לשרת השמור. {detail}",
   "The server page did not become ready.": "דף השרת לא הגיע למצב מוכן.",
   "Page failed to load.": "טעינת הדף נכשלה.",
   "Renderer stopped ({reason}).": "תהליך העיבוד נעצר ({reason}).",
@@ -145,8 +177,8 @@ export const HE_MESSAGES: Record<string, string> = {
     "לא ניתן היה לשמור את ההגדרה. המופע הקודם שוחזר.",
   "Connected, but could not save setup for the next launch. Try Continue again.":
     "החיבור הצליח, אבל לא ניתן היה לשמור את ההגדרה להפעלה הבאה. יש ללחוץ שוב על ״המשך״.",
-  "The app-managed Rakazo services are not ready. Retry setup.":
-    "שירותי Rakazo שהאפליקציה מנהלת אינם מוכנים. יש לנסות את ההגדרה שוב.",
+  "The app-managed FeeJ services are not ready. Retry setup.":
+    "שירותי FeeJ שהאפליקציה מנהלת אינם מוכנים. יש לנסות את ההגדרה שוב.",
   "Docker is installed, but Docker Compose is missing. Install Docker Desktop or the docker-compose-plugin.":
     "Docker מותקן, אבל Docker Compose חסר. יש להתקין את Docker Desktop או את docker-compose-plugin.",
   "Could not check Docker Compose. Check the output below, then retry.":
@@ -166,12 +198,14 @@ export const HE_MESSAGES: Record<string, string> = {
     "Docker הפסיק להגיב. יש להפעיל את Docker ולנסות שוב.",
   "Docker Compose is missing. Install Docker Desktop or the docker-compose-plugin, then retry.":
     "Docker Compose חסר. יש להתקין את Docker Desktop או את docker-compose-plugin ולנסות שוב.",
-  "Downloading Rakazo images failed. Check the output below, then retry.":
-    "הורדת האימג׳ים של Rakazo נכשלה. יש לעיין בפלט שלמטה ולנסות שוב.",
-  "Rakazo services did not start. Check the output below, then retry.":
-    "שירותי Rakazo לא הופעלו. יש לעיין בפלט שלמטה ולנסות שוב.",
+  "Downloading FeeJ images failed. Check the output below, then retry.":
+    "הורדת האימג׳ים של FeeJ נכשלה. יש לעיין בפלט שלמטה ולנסות שוב.",
+  "FeeJ services did not start. Check the output below, then retry.":
+    "שירותי FeeJ לא הופעלו. יש לעיין בפלט שלמטה ולנסות שוב.",
   "The stack started but the web app did not answer. Retry, and check the output below.":
     "ה-Stack הופעל, אבל אפליקציית האינטרנט לא הגיבה. יש לנסות שוב ולעיין בפלט שלמטה.",
+  "Check that the desktop stack’s .env file is readable and no larger than 4 MiB, then retry.":
+    "יש לוודא שניתן לקרוא את קובץ ‎.env‎ של ה-Stack המקומי במחשב ושגודלו אינו עולה על ‎4 MiB‎, ואז לנסות שוב.",
   "Could not prepare the local stack. Retry.":
     "לא ניתן היה להכין את ה-Stack המקומי. כדאי לנסות שוב.",
   "Could not stop the local stack. Check that Docker is running, then try again.":
@@ -193,15 +227,15 @@ export const HE_MESSAGES: Record<string, string> = {
   "Chat Details": "פרטי הצ׳אט",
   Help: "עזרה",
   "Keyboard Shortcuts": "קיצורי מקלדת",
-  "Downloading Rakazo failed. Check the internet connection, then retry.":
-    "ההורדה של Rakazo נכשלה. בדקו את החיבור לאינטרנט ונסו שוב.",
+  "Downloading FeeJ failed. Check the internet connection, then retry.":
+    "ההורדה של FeeJ נכשלה. בדקו את החיבור לאינטרנט ונסו שוב.",
   "Could not move your data from Docker. Check the output below, then retry.":
     "לא ניתן להעביר את הנתונים מ-Docker. בדקו את הפלט למטה ונסו שוב.",
   "The computer runtime already running is too old. Update or quit it, then retry.":
     "סביבת ההרצה של המחשבים שכבר פועלת ישנה מדי. עדכנו או סגרו אותה ונסו שוב.",
-  "Your Rakazo data is in a different computer runtime. Quit the one running, then retry.":
-    "הנתונים שלכם ב-Rakazo נמצאים בסביבת הרצה אחרת של המחשבים. סגרו את זו שפועלת ונסו שוב.",
-  "Run Rakazo without Docker?": "להפעיל את Rakazo בלי Docker?",
+  "Your FeeJ data is in a different computer runtime. Quit the one running, then retry.":
+    "הנתונים שלכם ב-FeeJ נמצאים בסביבת הרצה אחרת של המחשבים. סגרו את זו שפועלת ונסו שוב.",
+  "Run FeeJ without Docker?": "להפעיל את FeeJ בלי Docker?",
   "Your bots and data move over. Docker is stopped, not removed.":
     "הבוטים והנתונים שלכם יועברו. Docker ייעצר, לא יוסר.",
   Move: "העברה",
@@ -210,11 +244,11 @@ export const HE_MESSAGES: Record<string, string> = {
   "Your data stays on this computer.": "הנתונים שלכם נשארים במחשב הזה.",
   "Connect to a server you or your team already run.":
     "התחברות לשרת שאתם או הצוות שלכם כבר מפעילים.",
-  "Rakazo needs Docker Desktop to run on this computer.":
-    "Rakazo צריך את Docker Desktop כדי לפעול במחשב הזה.",
-  "Rakazo needs Docker to run on this computer.": "Rakazo צריך את Docker כדי לפעול במחשב הזה.",
-  "Docker Desktop is a free app that runs Rakazo in the background. Install it and open it once.":
-    "Docker Desktop היא אפליקציה חינמית שמפעילה את Rakazo ברקע. מתקינים ופותחים אותה פעם אחת.",
+  "FeeJ needs Docker Desktop to run on this computer.":
+    "FeeJ צריך את Docker Desktop כדי לפעול במחשב הזה.",
+  "FeeJ needs Docker to run on this computer.": "FeeJ צריך את Docker כדי לפעול במחשב הזה.",
+  "Docker Desktop is a free app that runs FeeJ in the background. Install it and open it once.":
+    "Docker Desktop היא אפליקציה חינמית שמפעילה את FeeJ ברקע. מתקינים ופותחים אותה פעם אחת.",
   "Install Docker Engine and start it.": "מתקינים את Docker Engine ומפעילים אותו.",
   "Download Docker Desktop": "הורדת Docker Desktop",
   "Install Docker": "התקנת Docker",
@@ -223,19 +257,19 @@ export const HE_MESSAGES: Record<string, string> = {
   "Starting {app}…": "{app} מופעל…",
   "Docker is installed but not running. Start the Docker service to continue.":
     "Docker מותקן אבל לא פועל. יש להפעיל את שירות Docker כדי להמשיך.",
-  "Rakazo stopped unexpectedly.": "Rakazo נעצר באופן בלתי צפוי.",
+  "FeeJ stopped unexpectedly.": "FeeJ נעצר באופן בלתי צפוי.",
   Reload: "טען מחדש",
   "Mac app control": "שליטה ביישומי Mac",
   "Set up Mac app control": "הגדרת שליטה ביישומי Mac",
-  "Commands already work. To use apps, allow Accessibility and Screen Recording for Rakazo in System Settings, then restart Rakazo.":
-    "פקודות כבר פועלות. כדי להשתמש ביישומים, אפשרו ל-Rakazo גישה לנגישות ולהקלטת מסך בהגדרות המערכת, ואז הפעילו מחדש את Rakazo.",
+  "Commands already work. To use apps, allow Accessibility and Screen Recording for FeeJ in System Settings, then restart FeeJ.":
+    "פקודות כבר פועלות. כדי להשתמש ביישומים, אפשרו ל-FeeJ גישה לנגישות ולהקלטת מסך בהגדרות המערכת, ואז הפעילו מחדש את FeeJ.",
   "Open System Settings": "פתיחת הגדרות המערכת",
-  "Restart Rakazo": "הפעלה מחדש של Rakazo",
+  "Restart FeeJ": "הפעלה מחדש של FeeJ",
   "Not Now": "לא עכשיו",
-  "Restart Rakazo to finish setup": "הפעילו מחדש את Rakazo כדי להשלים את ההגדרה",
+  "Restart FeeJ to finish setup": "הפעילו מחדש את FeeJ כדי להשלים את ההגדרה",
   // Page apps
   "Keep on Top": "השאר למעלה",
-  "Open in Rakazo": "פתח ב-Rakazo",
+  "Open in FeeJ": "פתח ב-FeeJ",
   "Uninstall…": "הסר התקנה…",
   "Uninstall {name}?": "להסיר את {name}?",
   Uninstall: "הסר התקנה",
@@ -243,4 +277,31 @@ export const HE_MESSAGES: Record<string, string> = {
   "Allow {name} to show notifications?": "לאפשר ל-{name} להציג התראות?",
   "{name} was removed.": "{name} הוסר.",
   "Move to Trash": "העבר לפח",
+  "Can't read this part of the screen.": "לא ניתן לקרוא את החלק הזה של המסך.",
+  "Click something to ask about it, or drag to select an area.":
+    "אפשר ללחוץ על פריט כדי לשאול עליו או לגרור כדי לבחור אזור.",
+  "Drag the app into the list and turn it on.": "יש לגרור את היישום לרשימה ולהפעיל את המתג שלו.",
+  "Return to FeeJ": "חזרה ל-FeeJ",
+  "Point and Ask works in other apps. Move FeeJ out of the way.":
+    "התכונה ״הצבעה ושאלה״ פועלת באפליקציות אחרות. יש להזיז את חלון FeeJ הצידה.",
+  "Can't tell which window is on top here.": "לא ניתן לדעת איזה חלון נמצא למעלה כאן.",
+  "Password fields can't be picked.": "לא ניתן לבחור שדות סיסמה.",
+  "Picking isn't available on this desktop. Press Enter to ask without picking.":
+    "בחירה אינה זמינה בשולחן העבודה הזה. יש להקיש Enter כדי לשאול בלי לבחור.",
+  "Point and Ask": "הצבעה ושאלה",
+  "Region of {app}": "אזור מתוך {app}",
+  Screen: "מסך",
+  "Screen region": "אזור במסך",
+  "This looks like a password or key, so it can't be picked.":
+    "זה נראה כמו סיסמה או מפתח, לכן לא ניתן לבחור בו.",
+  "This window is private, so it can't be picked.": "החלון הזה פרטי, לכן לא ניתן לבחור בו.",
+  "To pick a region, allow FeeJ in System Settings > Privacy & Security > Screen Recording.":
+    "כדי לבחור אזור, יש לאשר את FeeJ בהגדרות מערכת > פרטיות ואבטחה > הקלטת מסך.",
+  "To pick, allow FeeJ in System Settings > Privacy & Security > Accessibility.":
+    "כדי לבחור, יש לאשר את FeeJ בהגדרות מערכת > פרטיות ואבטחה > נגישות.",
+  "Turn on accessibility support to pick.": "יש להפעיל תמיכה בנגישות כדי לבחור.",
+  "Can’t reach FeeJ Cloud": "לא ניתן להתחבר אל FeeJ Cloud",
+  "Can’t reach {host}": "לא ניתן להתחבר אל {host}",
+  "Reconnecting…": "מתחבר מחדש…",
+  "Switch server": "החלפת שרת",
 };

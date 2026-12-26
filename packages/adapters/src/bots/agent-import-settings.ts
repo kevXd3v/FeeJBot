@@ -30,12 +30,13 @@ import {
   readAgentImportConfig,
   readGrokBotExportJson,
   readRakazoBotImportJson,
+  replaceHermesSilentToken,
 } from "@rakazo/core";
 import { isCatalogProviderBaseUrl, listPiCatalog } from "../runtime/pi/models/pi-models.js";
 
 /**
  * Translates OpenClaw and Hermes settings (model, MCP servers, scheduled jobs, API keys)
- * into Rakazo's inputs. Mirrors what `hermes import-agent openclaw` and `openclaw migrate
+ * into FeeJ's inputs. Mirrors what `hermes import-agent openclaw` and `openclaw migrate
  * hermes` carry over, plus scheduled jobs, which those tools only archive.
  */
 
@@ -140,7 +141,8 @@ export function readAgentImportSettings(
     if (!isRecord(job)) continue;
     // A job bound to another OpenClaw agent belongs to that agent's import.
     if (text(job.agentId) && text(job.agentId) !== agentId) continue;
-    const result = folder.source === "hermes" ? hermesJob(job) : openClawJob(job);
+    const result =
+      folder.source === "hermes" ? hermesJob(job, text(config.timezone)) : openClawJob(job);
     const label = `cron/jobs.json: ${text(job.name) || text(job.id) || index + 1}`;
     if ("reason" in result) skipped.push({ path: label, reason: result.reason });
     else routines.push({ ...result, id: `routine:${text(job.id) || index}` });
@@ -209,7 +211,7 @@ export function readBotExportImportSettings(
   return bot ? readGrokBotImportSettings(bot, triggers) : null;
 }
 
-/** A Rakazo bot's routines on schedules a save accepts; the others go to its chat. */
+/** A FeeJ bot's routines on schedules a save accepts; the others go to its chat. */
 function readRakazoBotImportSettings(
   exported: RakazoBotImport,
 ): AgentImportSettings & { keyValues: Map<string, string> } {
@@ -496,10 +498,10 @@ function mcpServer(
     : isRecord(entry.tools)
       ? entry.tools
       : {};
-  // Rakazo only lists allowed tools; dropping an exclusion would grant more than the source.
+  // FeeJ only lists allowed tools; dropping an exclusion would grant more than the source.
   if (Array.isArray(filter.exclude) && filter.exclude.length > 0) return null;
   const warnings: AgentImportWarning[] = [];
-  // An approved server gets all its tools in Rakazo, so a source tool limit would widen.
+  // An approved server gets all its tools in FeeJ, so a source tool limit would widen.
   if (Array.isArray(filter.include) && filter.include.length > 0) warnings.push("dropped_settings");
   // MCP credentials are never imported: headers and env stay blank; only their names show.
   const names = (record: unknown) => (isRecord(record) ? Object.keys(record) : []);
@@ -525,7 +527,7 @@ function mcpServer(
     const env: Record<string, string> = {};
     const args = Array.isArray(entry.args) ? entry.args.map(String) : [];
     if (!stdioAllowed(text(entry.command))) warnings.unshift("unsupported_command");
-    // Rakazo runs servers on its computers: a working folder is dropped, local paths are absent.
+    // FeeJ runs servers on its computers: a working folder is dropped, local paths are absent.
     if (
       (entry.cwd !== undefined && entry.cwd !== "") ||
       [text(entry.command), ...args].some(isLocalPath)
@@ -603,7 +605,8 @@ function openClawJob(job: Json): JobResult {
   return routine(job, message, cron, text(schedule.tz), dropped, schedule.kind === "every");
 }
 
-function hermesJob(job: Json): JobResult {
+// A job runs in its own time zone, else the profile's `timezone`.
+function hermesJob(job: Json, profileTimezone: string): JobResult {
   if (text(job.script) || job.no_agent === true) return { reason: "unsupported" };
   const schedule = isRecord(job.schedule) ? job.schedule : {};
   const cron =
@@ -619,7 +622,14 @@ function hermesJob(job: Json): JobResult {
     Boolean(text(job.model) || text(job.provider) || text(job.base_url)) ||
     list(job.enabled_toolsets) ||
     Boolean(text(job.workdir));
-  return routine(job, text(job.prompt), cron, "", dropped, schedule.kind === "interval");
+  return routine(
+    job,
+    replaceHermesSilentToken(text(job.prompt)),
+    cron,
+    text(job.timezone) || profileTimezone,
+    dropped,
+    schedule.kind === "interval",
+  );
 }
 
 function routine(

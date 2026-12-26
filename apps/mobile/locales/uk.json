@@ -1,0 +1,11 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "FeeJ використовує камеру, щоб ви могли додавати фото до повідомлень ботові.",
+    "NSPhotoLibraryUsageDescription": "FeeJ використовує бібліотеку фото, щоб ви могли додавати фото до повідомлень ботові.",
+    "NSPhotoLibraryAddUsageDescription": "FeeJ зберігає фото й відео, які ви завантажуєте з артефактів, у вашу бібліотеку фото.",
+    "NSLocalNetworkUsageDescription": "FeeJ з'єднується з вашим власним сервером FeeJ у локальній мережі.",
+    "NSMicrophoneUsageDescription": "FeeJ використовує мікрофон, коли ви говорите з ботом голосом.",
+    "NSSpeechRecognitionUsageDescription": "FeeJ перетворює вашу мову на текст, коли ви говорите з ботом голосом.",
+    "NSFaceIDUsageDescription": "Дозвольте FeeJ використовувати Face ID"
+  }
+}

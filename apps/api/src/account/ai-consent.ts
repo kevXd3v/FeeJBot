@@ -1,11 +1,12 @@
 import { createHash } from "node:crypto";
 import {
   aiRecipient,
-  cloudAgentForActor,
   cloudAgentsEnabled,
   cloudAgentsForActor,
   findEffectiveMemoryProvider,
   modelAiRecipient,
+  OPENAI_COMPATIBLE_VOICE_PROVIDER_ID,
+  ORGANIZATION_MODEL_CONNECTION_PREFIX,
   resolveMemberMainModel,
   selectConfiguredModel,
 } from "@rakazo/adapters";
@@ -30,6 +31,7 @@ import {
 import { includedVoice, voiceCredentialServer } from "../calls/voice.js";
 import { getPageRevisionRecipient } from "../content/page-revisions.js";
 import type { RouterDeps } from "../router.js";
+import { deploymentModelAccess } from "../routes/shared.js";
 import { resolveThreadTarget } from "../threads/thread-target.js";
 import { deploymentVoiceRecipients } from "../voice/deployment-consent.js";
 
@@ -61,6 +63,8 @@ export async function aiConsentStatus(
     };
   }
   const uses = query.uses ?? ["model", "memory", "voice"];
+  const transcribeOnly = query.voiceOperation === "transcribe";
+  const synthesizeOnly = query.voiceOperation === "synthesize";
   const modelsEnabled = uses.includes("model") && deps.env.agentRuntime !== "scripted";
   const target =
     query.botId || query.groupId ? await resolveThreadTarget(deps.prisma, actor, query) : null;
@@ -103,7 +107,12 @@ export async function aiConsentStatus(
             archivedAt: null,
             ...(botIds ? { id: { in: botIds } } : {}),
           },
-          select: { modelProvider: true, modelId: true, thinkingLevel: true },
+          select: {
+            modelProvider: true,
+            modelId: true,
+            modelCredentialId: true,
+            thinkingLevel: true,
+          },
         })
       : [],
     // An active routine with its own model is another recipient for this bot.
@@ -124,7 +133,7 @@ export async function aiConsentStatus(
         })
       : [],
     uses.includes("voice")
-      ? query.uses
+      ? query.uses || query.voiceOperation
         ? findDefaultVoiceCredential(deps.prisma, actor, query.settingsScope).then((credential) =>
             credential ? [{ credential, isDefault: true }] : [],
           )
@@ -158,26 +167,47 @@ export async function aiConsentStatus(
     });
   };
   if (modelsEnabled) {
-    const deployment = deps.env.deploymentModelConfigured
-      ? { provider: deps.env.defaultProvider, model: deps.env.defaultModel }
-      : null;
+    // Only consider the deployment's default model when this account can actually run on it;
+    // a BYOK user with no model connected must not be asked to consent to an unavailable default.
+    const deploymentAccess = await deploymentModelAccess(deps, actor, settings);
+    const deployment =
+      deploymentAccess.hasDeployment && deps.env.deploymentModelConfigured
+        ? { provider: deps.env.defaultProvider, model: deps.env.defaultModel }
+        : null;
     const selected: Array<SelectedModel & { optional?: boolean }> = await Promise.all(
       (target ? [...bots, ...routines] : [null, ...bots, ...routines]).map(async (override) => {
+        const pinnedId =
+          override && "modelCredentialId" in override ? override.modelCredentialId : null;
+        const pinned =
+          typeof pinnedId === "string"
+            ? await findModelCredentialById(
+                deps.prisma,
+                actor,
+                pinnedId,
+                override?.modelProvider ?? undefined,
+              )
+            : null;
         const overrideCredential =
-          override?.modelProvider && override.modelId
+          pinned ??
+          (override?.modelProvider && override.modelId
             ? await findModelCredential(
                 deps.prisma,
                 actor,
                 override.modelProvider,
                 override.modelId,
               )
-            : null;
+            : null);
         return selectConfiguredModel({
           override,
           overrideCredential,
           main,
-          hostedProvider: deps.billing?.modelCreditsEnabled ? deps.env.defaultProvider : undefined,
-          defaults: { settings, deployment },
+          hostedProvider:
+            deploymentAccess.creditsAvailable && deps.billing?.modelCreditsEnabled
+              ? deps.env.defaultProvider
+              : undefined,
+          defaults: deploymentAccess.hasDeployment
+            ? { settings, deployment }
+            : { settings: null, deployment: null, env: {} },
         });
       }),
     );
@@ -238,36 +268,44 @@ export async function aiConsentStatus(
       models.set(key, { ...model, provider: model.provider, optional });
     }
     for (const model of models.values()) {
+      // Connecting a service yourself is consent; an organization's connection is not yours.
+      if (model.credential && !model.connectionId?.startsWith(ORGANIZATION_MODEL_CONNECTION_PREFIX))
+        continue;
       add(
         await modelAiRecipient({ prisma: deps.prisma, secretStore: deps.secrets }, actor, model),
         model.optional,
       );
     }
   }
-  if (uses.includes("voice") && !voices.some((voice) => voice.isDefault)) {
-    const included = await includedVoice(deps, actor, query.settingsScope);
-    if (included)
-      for (const recipient of deploymentVoiceRecipients(included.deployment, included))
-        add(recipient);
+  const personalVoice = voices.find((voice) => voice.isDefault)?.credential;
+  // A personal connection already covers audio. Live still needs the recipient
+  // to scope the separate desktop approval for sharing and controlling windows.
+  if (query.liveVoice && personalVoice) {
+    const { provider } = personalVoice;
+    const server = await voiceCredentialServer(deps, actor, personalVoice);
+    if (provider !== OPENAI_COMPATIBLE_VOICE_PROVIDER_ID || server?.endpoint) {
+      const recipient = aiRecipient({ provider, use: "voice", baseUrl: server?.endpoint });
+      if (recipient) recipients.set(recipient.key, { ...recipient, allowed: true });
+    }
   }
-  for (const voice of voices) {
-    // A self-hosted server is disclosed by its own origin, like a custom model endpoint.
-    const server = await voiceCredentialServer(deps, actor, voice.credential);
-    add(
-      aiRecipient({
-        provider: voice.credential.provider,
-        use: "voice",
-        ...(server?.endpoint ? { baseUrl: server.endpoint } : {}),
-      }),
-    );
-    if (server?.sttEndpoint) {
-      add(
-        aiRecipient({
-          provider: voice.credential.provider,
-          use: "voice",
-          baseUrl: server.sttEndpoint,
-        }),
-      );
+  if (uses.includes("voice") && !personalVoice) {
+    const included = await includedVoice(deps, actor, query.settingsScope);
+    if (included) {
+      for (const recipient of deploymentVoiceRecipients(included.deployment, {
+        synthesize: included.synthesize && !transcribeOnly,
+        transcribe: included.transcribe && !synthesizeOnly,
+      }))
+        add(recipient);
+      if (
+        included.synthesize &&
+        included.transcribe &&
+        (!query.uses || query.liveVoice) &&
+        !query.voiceOperation
+      ) {
+        for (const backup of included.deployment.liveFallbacks ?? []) {
+          add(aiRecipient({ provider: backup.provider, use: "voice" }), true);
+        }
+      }
     }
   }
   if (memory)
@@ -278,22 +316,29 @@ export async function aiConsentStatus(
         baseUrl: memory.settings.baseUrl,
       }),
     );
-  // Each target agent's own connection and the deployment's, which takes over once that one
-  // stops answering; without a target, every one any agent may use, so allowing what a
-  // targeted check showed always finds it.
+  // Existing agents can send follow-ups to any authorized environment, even when
+  // another connection handles new launches. The deployment is also a fallback.
   const owner = { spaceId: actor.spaceId, userId: actor.userId };
   const cloudAgents = !uses.includes("model")
     ? []
     : botIds
       ? [
-          ...(await Promise.all(
-            botIds.map((botId) => cloudAgentForActor(deps, { ...owner, botIds: [botId] })),
-          )),
+          ...(
+            await Promise.all(
+              botIds.map((botId) =>
+                cloudAgentsForActor(
+                  { userCloudAgents: deps.userCloudAgents },
+                  { ...owner, botIds: [botId] },
+                ),
+              ),
+            )
+          ).flat(),
           cloudAgentsEnabled(deps.cloudAgent, actor.spaceId) ? deps.cloudAgent : null,
         ]
       : await cloudAgentsForActor(deps, owner);
   for (const cloudAgent of cloudAgents) {
-    if (!cloudAgent || cloudAgent.provider.describe().capabilities.offline) continue;
+    if (!cloudAgent || cloudAgent.personal || cloudAgent.provider.describe().capabilities.offline)
+      continue;
     add(
       aiRecipient({
         provider: cloudAgent.provider.describe().id,
@@ -325,12 +370,14 @@ export async function allowAiConsent(
     keys: string[];
     settingsScope?: SettingsScope;
     pageId?: string;
+    routineId?: string;
   },
 ) {
   // Checked against the same settings copy the member reviewed.
   const current = await aiConsentStatus(deps, actor, {
     settingsScope: input.settingsScope,
     pageId: input.pageId,
+    routineId: input.routineId,
   });
   const known = new Set(current.recipients.map((recipient) => recipient.key));
   if (

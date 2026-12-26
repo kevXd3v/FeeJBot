@@ -3,10 +3,19 @@ export const TH_MESSAGES: Record<string, string> = {
   "Check for Updates…": "ตรวจสอบการอัปเดต…",
   "Computer Access…": "การเข้าถึงคอมพิวเตอร์…",
   "Revoke Local Computer Access": "ยกเลิกการเข้าถึงคอมพิวเตอร์ในเครื่อง",
-  "Change Rakazo Server…": "เปลี่ยนเซิร์ฟเวอร์ Rakazo…",
+  "Change FeeJ Server…": "เปลี่ยนเซิร์ฟเวอร์ FeeJ…",
+  "Switch Server": "สลับเซิร์ฟเวอร์",
+  "Open Server in New Window": "เปิดเซิร์ฟเวอร์ในหน้าต่างใหม่",
+  "Add Server…": "เพิ่มเซิร์ฟเวอร์…",
   "Hide {name}": "ซ่อน {name}",
   "Hide Others": "ซ่อนอื่น ๆ",
   "Show All": "แสดงทั้งหมด",
+  "Quick Ask": "ถามด่วน",
+  "Open FeeJ": "เปิด FeeJ",
+  "Recent Bots": "บอทล่าสุด",
+  "{name}, unread": "{name} ยังไม่ได้อ่าน",
+  "1 unread chat": "แชทที่ยังไม่ได้อ่าน 1 รายการ",
+  "{count} unread chats": "แชทที่ยังไม่ได้อ่าน {count} รายการ",
   "Quit {name}": "ออกจาก {name}",
   "Quit and Stop Bots": "ออกและหยุดบอท",
   File: "ไฟล์",
@@ -39,32 +48,57 @@ export const TH_MESSAGES: Record<string, string> = {
   "Checking for Updates…": "กำลังตรวจสอบการอัปเดต…",
   "Downloading Update…": "กำลังดาวน์โหลดการอัปเดต…",
   "Restart to Update…": "เริ่มใหม่เพื่ออัปเดต…",
-  "Downloading Rakazo {version}…": "กำลังดาวน์โหลด Rakazo {version}…",
-  "Rakazo {version} is ready to install.": "Rakazo {version} พร้อมติดตั้งแล้ว",
+  "Installing Update…": "กำลังติดตั้งอัปเดต…",
+  "Downloading FeeJ {version}…": "กำลังดาวน์โหลด FeeJ {version}…",
+  "FeeJ {version} is ready to install.": "FeeJ {version} พร้อมติดตั้งแล้ว",
   Restart: "เริ่มใหม่",
   Later: "ภายหลัง",
   "Could not install the update.": "ติดตั้งการอัปเดตไม่สำเร็จ",
   "Could not check for updates.": "ตรวจสอบการอัปเดตไม่สำเร็จ",
-  "Rakazo is up to date.": "Rakazo เป็นเวอร์ชันล่าสุดแล้ว",
+  "FeeJ is up to date.": "FeeJ เป็นเวอร์ชันล่าสุดแล้ว",
   "Version {version}": "เวอร์ชัน {version}",
   "Automatic updates are turned off for this install.": "การอัปเดตอัตโนมัติปิดอยู่สำหรับการติดตั้งนี้",
   "Automatic updates only run in an installed build.": "การอัปเดตอัตโนมัติทำงานเฉพาะในบิลด์ที่ติดตั้งแล้ว",
   "No desktop releases are published for this build yet.": "ยังไม่มีรุ่นเดสก์ท็อปเผยแพร่สำหรับบิลด์นี้",
-  "Move Rakazo to Applications to install updates.":
-    "ย้าย Rakazo ไปที่โฟลเดอร์ Applications เพื่อติดตั้งการอัปเดต",
+  "Move FeeJ to Applications to install updates.":
+    "ย้าย FeeJ ไปที่โฟลเดอร์ Applications เพื่อติดตั้งการอัปเดต",
   "Free up disk space to install updates.": "เพิ่มพื้นที่ว่างในดิสก์เพื่อติดตั้งการอัปเดต",
-  "This update could not be verified. Reinstall Rakazo from a trusted download.":
-    "ตรวจสอบการอัปเดตนี้ไม่สำเร็จ โปรดติดตั้ง Rakazo ใหม่จากแหล่งดาวน์โหลดที่เชื่อถือได้",
+  "This update could not be verified. Reinstall FeeJ from a trusted download.":
+    "ตรวจสอบการอัปเดตนี้ไม่สำเร็จ โปรดติดตั้ง FeeJ ใหม่จากแหล่งดาวน์โหลดที่เชื่อถือได้",
   "The update could not be completed. Try again later.": "ทำการอัปเดตไม่สำเร็จ โปรดลองอีกครั้งภายหลัง",
   "Could not reach the update server.": "เข้าถึงเซิร์ฟเวอร์อัปเดตไม่สำเร็จ",
+  "Let your voice provider read and control {app} while you talk?":
+    "อนุญาตให้ผู้ให้บริการเสียงอ่านเนื้อหาและควบคุม {app} ขณะที่คุณพูดไหม",
+  "It will receive your audio and window text, and may see images of the whole app window.":
+    "ผู้ให้บริการจะได้รับเสียงของคุณและข้อความในหน้าต่าง และอาจเห็นภาพของหน้าต่างแอปทั้งบาน",
+  "Allow your voice provider to read and control apps you switch to during this session, starting with {app}?":
+    "อนุญาตให้ผู้ให้บริการเสียงอ่านและควบคุมแอปที่คุณสลับไปใช้ในเซสชันนี้ โดยเริ่มจาก {app} ไหม",
+  "Live control": "ควบคุมแบบเรียลไทม์",
+  "Click the app you want to control by voice.": "คลิกแอปที่ต้องการควบคุมด้วยเสียง",
+  "your voice provider": "ผู้ให้บริการเสียงของคุณ",
+  "Allow {provider} to control apps when you start Live?":
+    "อนุญาตให้ {provider} ควบคุมแอปเมื่อคุณเริ่มควบคุมแบบเรียลไทม์ไหม",
+  "{provider} receives your commands as text and can read and control apps, including seeing images of their windows. Audio stays on this Mac unless you turn off local transcription. You can forget this approval in Live control settings.":
+    "{provider} จะได้รับคำสั่งของคุณเป็นข้อความ และสามารถอ่านเนื้อหาและควบคุมแอป รวมถึงดูภาพหน้าต่างแอปได้ ระบบจะไม่ส่งเสียงออกจาก Mac เครื่องนี้ เว้นแต่คุณจะปิดการถอดเสียงในเครื่อง คุณเพิกถอนสิทธิ์นี้ได้ในการตั้งค่าการควบคุมแบบเรียลไทม์",
+  "{provider} receives your audio and can read and control apps you ask Live to open, including seeing images of their windows. You can forget this approval in Live control settings.":
+    "{provider} จะได้รับเสียงของคุณ และสามารถอ่านเนื้อหาและควบคุมแอปที่คุณขอให้เปิดผ่านการควบคุมแบบเรียลไทม์ รวมถึงดูภาพหน้าต่างแอปเหล่านั้นได้ คุณเพิกถอนสิทธิ์นี้ได้ในการตั้งค่าการควบคุมแบบเรียลไทม์",
+  "Live starts with {app} and can switch apps. {provider} receives your audio, window text and images of app windows. This applies to future Live sessions on this device. You can forget this approval in Live control settings.":
+    "การควบคุมแบบเรียลไทม์จะเริ่มที่ {app} และสามารถสลับไปยังแอปอื่นได้ {provider} จะได้รับเสียงของคุณ ข้อความในหน้าต่าง และภาพหน้าต่างแอป การอนุญาตนี้จะมีผลกับเซสชันการควบคุมแบบเรียลไทม์ในครั้งต่อไปบนอุปกรณ์นี้ด้วย คุณเพิกถอนสิทธิ์นี้ได้ในการตั้งค่าการควบคุมแบบเรียลไทม์",
+  "Allow hands-free Live on this device": "อนุญาตให้ควบคุมแบบเรียลไทม์โดยไม่ต้องใช้มือบนอุปกรณ์นี้",
+  "Hands-free Live can switch apps, click and fill empty fields without asking. Nearby voices or misleading screens could trigger actions.":
+    "ในโหมดแฮนด์ฟรี ระบบควบคุมแบบเรียลไทม์สามารถสลับแอป คลิก และกรอกช่องว่างได้โดยไม่ต้องขออนุญาต เสียงพูดที่อยู่ใกล้หรือเนื้อหาบนหน้าจอที่ทำให้เข้าใจผิดอาจทำให้ระบบดำเนินการได้",
+  "Allow and start Live": "อนุญาตและเริ่มควบคุมแบบเรียลไทม์",
+  "Start live control": "เริ่มควบคุมแบบเรียลไทม์",
   "Allow local computer access?": "อนุญาตให้เข้าถึงคอมพิวเตอร์ในเครื่องไหม",
   "Allow bots to use this computer?": "อนุญาตให้บอทใช้คอมพิวเตอร์เครื่องนี้ไหม",
+  "Let a bot browse through this computer?": "อนุญาตให้บอทท่องเว็บผ่านคอมพิวเตอร์เครื่องนี้ไหม",
+  "Approved sites": "เว็บไซต์ที่อนุญาต",
   Cancel: "ยกเลิก",
   Allow: "อนุญาต",
   "Bots on {host} can run commands, read and change files, and launch apps with your account’s permissions. You can revoke access in Settings.":
     "บอทบน {host} สามารถรันคำสั่ง อ่านและแก้ไขไฟล์ และเปิดแอปด้วยสิทธิ์ของบัญชีคุณ คุณสามารถยกเลิกการเข้าถึงได้ในการตั้งค่า",
-  "Bots on this local instance can run commands, read and change files, and launch apps with your account’s permissions. You can revoke access from the app menu.":
-    "บอทในอินสแตนซ์ในเครื่องนี้สามารถรันคำสั่ง อ่านและแก้ไขไฟล์ และเปิดแอปด้วยสิทธิ์ของบัญชีคุณ คุณสามารถยกเลิกการเข้าถึงได้จากเมนูแอป",
+  "Bots on this local instance can run commands, read and change files, and launch apps with your account’s permissions. You can turn it off in Settings.":
+    "บอทในอินสแตนซ์ในเครื่องนี้สามารถรันคำสั่ง อ่านและแก้ไขไฟล์ และเปิดแอปด้วยสิทธิ์ของบัญชีคุณ คุณสามารถปิดได้ในการตั้งค่า",
   "Local computer access requires an app-managed local instance.":
     "การเข้าถึงคอมพิวเตอร์ในเครื่องต้องมีอินสแตนซ์ในเครื่องที่แอปจัดการ",
   "Local server is unavailable": "เซิร์ฟเวอร์ในเครื่องไม่พร้อมใช้งาน",
@@ -72,13 +106,13 @@ export const TH_MESSAGES: Record<string, string> = {
     "มีการเข้าสู่ระบบอยู่แล้ว ให้ยกเลิกแล้วลองอีกครั้ง",
   "Could not open browser sign-in. Close other sign-in attempts and retry.":
     "เปิดการเข้าสู่ระบบผ่านเบราว์เซอร์ไม่สำเร็จ ปิดการเข้าสู่ระบบอื่นแล้วลองอีกครั้ง",
-  "Sign-in callback rejected. Return to Rakazo to retry.":
-    "คำตอบกลับของการเข้าสู่ระบบถูกปฏิเสธ กลับไปที่ Rakazo เพื่อลองอีกครั้ง",
-  "You can close this tab and return to Rakazo.": "ปิดแท็บนี้และกลับไปที่ Rakazo ได้เลย",
-  "Set up Rakazo": "ตั้งค่า Rakazo",
-  "Quit Rakazo": "ออกจาก Rakazo",
-  "Welcome to Rakazo": "ยินดีต้อนรับสู่ Rakazo",
-  "Choose where Rakazo runs.": "เลือกว่าจะให้ Rakazo ทำงานที่ใด",
+  "Sign-in callback rejected. Return to FeeJ to retry.":
+    "คำตอบกลับของการเข้าสู่ระบบถูกปฏิเสธ กลับไปที่ FeeJ เพื่อลองอีกครั้ง",
+  "You can close this tab and return to FeeJ.": "ปิดแท็บนี้และกลับไปที่ FeeJ ได้เลย",
+  "Set up FeeJ": "ตั้งค่า FeeJ",
+  "Quit FeeJ": "ออกจาก FeeJ",
+  "Welcome to FeeJ": "ยินดีต้อนรับสู่ FeeJ",
+  "Choose where FeeJ runs.": "เลือกว่าจะให้ FeeJ ทำงานที่ใด",
   Instance: "อินสแตนซ์",
   "This computer": "คอมพิวเตอร์เครื่องนี้",
   "Existing instance": "อินสแตนซ์ที่มีอยู่",
@@ -91,15 +125,15 @@ export const TH_MESSAGES: Record<string, string> = {
   Continue: "ดำเนินการต่อ",
   Retry: "ลองอีกครั้ง",
   "Getting ready…": "กำลังเตรียมพร้อม…",
-  "Downloading Rakazo…": "กำลังดาวน์โหลด Rakazo…",
-  "Starting Rakazo…": "กำลังเริ่ม Rakazo…",
+  "Downloading FeeJ…": "กำลังดาวน์โหลด FeeJ…",
+  "Starting FeeJ…": "กำลังเริ่ม FeeJ…",
   "Almost ready…": "เกือบเสร็จแล้ว…",
-  "Rakazo is ready.": "Rakazo พร้อมใช้งานแล้ว",
+  "FeeJ is ready.": "FeeJ พร้อมใช้งานแล้ว",
   "{size} downloaded": "ดาวน์โหลดแล้ว {size}",
   "{done} of {total}": "{done} จาก {total}",
   "Connecting…": "กำลังเชื่อมต่อ…",
   "Checking…": "กำลังตรวจสอบ…",
-  "Rakazo answered at {url}.": "Rakazo ตอบกลับที่ {url}",
+  "FeeJ answered at {url}.": "FeeJ ตอบกลับที่ {url}",
   "Enter a server address first.": "กรอกที่อยู่เซิร์ฟเวอร์ก่อน",
   "Could not save that address.": "บันทึกที่อยู่นั้นไม่สำเร็จ",
   "Could not save that address. Try again.": "บันทึกที่อยู่นั้นไม่สำเร็จ ลองอีกครั้ง",
@@ -107,16 +141,15 @@ export const TH_MESSAGES: Record<string, string> = {
   "Could not start the local stack. Try again.": "เริ่มสแตกในเครื่องไม่สำเร็จ ลองอีกครั้ง",
   "Could not run the connection check. Try again.": "ตรวจสอบการเชื่อมต่อไม่สำเร็จ ลองอีกครั้ง",
   "Setup bridge unavailable.": "ใช้งานบริดจ์สำหรับการตั้งค่าไม่ได้",
-  "Setup could not start. Quit Rakazo and try again.":
-    "เริ่มการตั้งค่าไม่สำเร็จ ออกจาก Rakazo แล้วลองอีกครั้ง",
+  "Setup could not start. Quit FeeJ and try again.": "เริ่มการตั้งค่าไม่สำเร็จ ออกจาก FeeJ แล้วลองอีกครั้ง",
   "Enter a server address.": "กรอกที่อยู่เซิร์ฟเวอร์",
   "Enter a valid http:// or https:// address.": "กรอกที่อยู่ http:// หรือ https:// ที่ถูกต้อง",
   "Enter a valid server address. Public servers require HTTPS; a new local instance must use localhost.":
     "กรอกที่อยู่เซิร์ฟเวอร์ที่ถูกต้อง เซิร์ฟเวอร์สาธารณะต้องใช้ HTTPS ส่วนอินสแตนซ์ในเครื่องใหม่ต้องใช้ localhost",
   "Invalid custom headers": "ส่วนหัวแบบกำหนดเองไม่ถูกต้อง",
-  "That address redirects elsewhere. Enter the final Rakazo server address.":
-    "ที่อยู่นี้เปลี่ยนเส้นทางไปที่อื่น ให้กรอกที่อยู่เซิร์ฟเวอร์ Rakazo ปลายทาง",
-  "That address did not respond like a Rakazo server.": "ที่อยู่นี้ไม่ตอบกลับเหมือนเซิร์ฟเวอร์ Rakazo",
+  "That address redirects elsewhere. Enter the final FeeJ server address.":
+    "ที่อยู่นี้เปลี่ยนเส้นทางไปที่อื่น ให้กรอกที่อยู่เซิร์ฟเวอร์ FeeJ ปลายทาง",
+  "That address did not respond like a FeeJ server.": "ที่อยู่นี้ไม่ตอบกลับเหมือนเซิร์ฟเวอร์ FeeJ",
   "The server answered with HTTP {status}.": "เซิร์ฟเวอร์ตอบกลับด้วย HTTP {status}",
   "Timed out reaching that address.": "หมดเวลาการเชื่อมต่อไปยังที่อยู่นั้น",
   "Nothing is listening at that address yet.": "ยังไม่มีบริการรอการเชื่อมต่อที่ที่อยู่นั้น",
@@ -125,8 +158,6 @@ export const TH_MESSAGES: Record<string, string> = {
   "Could not reach that address.": "เข้าถึงที่อยู่นั้นไม่สำเร็จ",
   "A connection attempt is already running.": "มีการพยายามเชื่อมต่ออยู่แล้ว",
   "Could not open that server. {detail}": "เปิดเซิร์ฟเวอร์นั้นไม่สำเร็จ {detail}",
-  "Could not reconnect to the saved server. {detail}":
-    "เชื่อมต่อกลับไปยังเซิร์ฟเวอร์ที่บันทึกไว้ไม่สำเร็จ {detail}",
   "The server page did not become ready.": "หน้าเซิร์ฟเวอร์ยังไม่พร้อม",
   "Page failed to load.": "โหลดหน้าไม่สำเร็จ",
   "Renderer stopped ({reason}).": "ตัวแสดงผลหยุดทำงาน ({reason})",
@@ -140,8 +171,8 @@ export const TH_MESSAGES: Record<string, string> = {
     "บันทึกการตั้งค่าไม่สำเร็จ กู้คืนอินสแตนซ์ก่อนหน้าแล้ว",
   "Connected, but could not save setup for the next launch. Try Continue again.":
     "เชื่อมต่อสำเร็จ แต่บันทึกการตั้งค่าสำหรับการเปิดครั้งถัดไปไม่สำเร็จ ลองกดดำเนินการต่ออีกครั้ง",
-  "The app-managed Rakazo services are not ready. Retry setup.":
-    "บริการ Rakazo ที่แอปจัดการยังไม่พร้อม ลองตั้งค่าอีกครั้ง",
+  "The app-managed FeeJ services are not ready. Retry setup.":
+    "บริการ FeeJ ที่แอปจัดการยังไม่พร้อม ลองตั้งค่าอีกครั้ง",
   "Docker is installed, but Docker Compose is missing. Install Docker Desktop or the docker-compose-plugin.":
     "ติดตั้ง Docker แล้ว แต่ไม่มี Docker Compose ให้ติดตั้ง Docker Desktop หรือ docker-compose-plugin",
   "Could not check Docker Compose. Check the output below, then retry.":
@@ -160,12 +191,14 @@ export const TH_MESSAGES: Record<string, string> = {
   "Docker stopped answering. Start Docker, then retry.": "Docker ไม่ตอบสนอง เริ่ม Docker แล้วลองอีกครั้ง",
   "Docker Compose is missing. Install Docker Desktop or the docker-compose-plugin, then retry.":
     "ไม่มี Docker Compose ให้ติดตั้ง Docker Desktop หรือ docker-compose-plugin แล้วลองอีกครั้ง",
-  "Downloading Rakazo images failed. Check the output below, then retry.":
-    "ดาวน์โหลดอิมเมจของ Rakazo ไม่สำเร็จ ดูผลลัพธ์ด้านล่างแล้วลองอีกครั้ง",
-  "Rakazo services did not start. Check the output below, then retry.":
-    "บริการของ Rakazo ไม่เริ่มทำงาน ดูผลลัพธ์ด้านล่างแล้วลองอีกครั้ง",
+  "Downloading FeeJ images failed. Check the output below, then retry.":
+    "ดาวน์โหลดอิมเมจของ FeeJ ไม่สำเร็จ ดูผลลัพธ์ด้านล่างแล้วลองอีกครั้ง",
+  "FeeJ services did not start. Check the output below, then retry.":
+    "บริการของ FeeJ ไม่เริ่มทำงาน ดูผลลัพธ์ด้านล่างแล้วลองอีกครั้ง",
   "The stack started but the web app did not answer. Retry, and check the output below.":
     "สแตกเริ่มทำงานแต่เว็บแอปไม่ตอบกลับ ลองอีกครั้งและดูผลลัพธ์ด้านล่าง",
+  "Check that the desktop stack’s .env file is readable and no larger than 4 MiB, then retry.":
+    "ตรวจสอบว่าไฟล์ .env ของสแตกในเครื่องสำหรับแอปเดสก์ท็อปอ่านได้และมีขนาดไม่เกิน 4 MiB แล้วลองอีกครั้ง",
   "Could not prepare the local stack. Retry.": "เตรียมสแตกในเครื่องไม่สำเร็จ ลองอีกครั้ง",
   "Could not stop the local stack. Check that Docker is running, then try again.":
     "หยุดสแตกในเครื่องไม่สำเร็จ ตรวจสอบว่า Docker ทำงานอยู่แล้วลองอีกครั้ง",
@@ -186,15 +219,15 @@ export const TH_MESSAGES: Record<string, string> = {
   "Chat Details": "รายละเอียดแชท",
   Help: "ช่วยเหลือ",
   "Keyboard Shortcuts": "แป้นพิมพ์ลัด",
-  "Downloading Rakazo failed. Check the internet connection, then retry.":
-    "ดาวน์โหลด Rakazo ไม่สำเร็จ ตรวจสอบการเชื่อมต่ออินเทอร์เน็ตแล้วลองอีกครั้ง",
+  "Downloading FeeJ failed. Check the internet connection, then retry.":
+    "ดาวน์โหลด FeeJ ไม่สำเร็จ ตรวจสอบการเชื่อมต่ออินเทอร์เน็ตแล้วลองอีกครั้ง",
   "Could not move your data from Docker. Check the output below, then retry.":
     "ย้ายข้อมูลของคุณจาก Docker ไม่สำเร็จ ดูผลลัพธ์ด้านล่างแล้วลองอีกครั้ง",
   "The computer runtime already running is too old. Update or quit it, then retry.":
     "รันไทม์ของคอมพิวเตอร์ที่ทำงานอยู่เก่าเกินไป ให้อัปเดตหรือออกจากตัวนั้นแล้วลองอีกครั้ง",
-  "Your Rakazo data is in a different computer runtime. Quit the one running, then retry.":
-    "ข้อมูล Rakazo ของคุณอยู่ในรันไทม์ของคอมพิวเตอร์อื่น ให้ออกจากตัวที่ทำงานอยู่แล้วลองอีกครั้ง",
-  "Run Rakazo without Docker?": "จะรัน Rakazo โดยไม่ใช้ Docker ไหม",
+  "Your FeeJ data is in a different computer runtime. Quit the one running, then retry.":
+    "ข้อมูล FeeJ ของคุณอยู่ในรันไทม์ของคอมพิวเตอร์อื่น ให้ออกจากตัวที่ทำงานอยู่แล้วลองอีกครั้ง",
+  "Run FeeJ without Docker?": "จะรัน FeeJ โดยไม่ใช้ Docker ไหม",
   "Your bots and data move over. Docker is stopped, not removed.":
     "บอทและข้อมูลของคุณจะย้ายมาด้วย โดย Docker จะถูกหยุด ไม่ได้ลบออก",
   Move: "ย้าย",
@@ -202,11 +235,11 @@ export const TH_MESSAGES: Record<string, string> = {
   "Nothing to install.": "ไม่มีอะไรต้องติดตั้ง",
   "Your data stays on this computer.": "ข้อมูลของคุณอยู่บนคอมพิวเตอร์เครื่องนี้",
   "Connect to a server you or your team already run.": "เชื่อมต่อกับเซิร์ฟเวอร์ที่คุณหรือทีมของคุณเปิดใช้อยู่แล้ว",
-  "Rakazo needs Docker Desktop to run on this computer.":
-    "Rakazo ต้องมี Docker Desktop จึงจะทำงานบนคอมพิวเตอร์เครื่องนี้ได้",
-  "Rakazo needs Docker to run on this computer.": "Rakazo ต้องมี Docker จึงจะทำงานบนคอมพิวเตอร์เครื่องนี้ได้",
-  "Docker Desktop is a free app that runs Rakazo in the background. Install it and open it once.":
-    "Docker Desktop เป็นแอปฟรีที่รัน Rakazo อยู่เบื้องหลัง ให้ติดตั้งแล้วเปิดสักครั้ง",
+  "FeeJ needs Docker Desktop to run on this computer.":
+    "FeeJ ต้องมี Docker Desktop จึงจะทำงานบนคอมพิวเตอร์เครื่องนี้ได้",
+  "FeeJ needs Docker to run on this computer.": "FeeJ ต้องมี Docker จึงจะทำงานบนคอมพิวเตอร์เครื่องนี้ได้",
+  "Docker Desktop is a free app that runs FeeJ in the background. Install it and open it once.":
+    "Docker Desktop เป็นแอปฟรีที่รัน FeeJ อยู่เบื้องหลัง ให้ติดตั้งแล้วเปิดสักครั้ง",
   "Install Docker Engine and start it.": "ติดตั้ง Docker Engine แล้วเริ่มทำงาน",
   "Download Docker Desktop": "ดาวน์โหลด Docker Desktop",
   "Install Docker": "ติดตั้ง Docker",
@@ -215,19 +248,19 @@ export const TH_MESSAGES: Record<string, string> = {
   "Starting {app}…": "กำลังเริ่ม {app}…",
   "Docker is installed but not running. Start the Docker service to continue.":
     "ติดตั้ง Docker แล้วแต่ยังไม่ทำงาน ให้เริ่มบริการ Docker เพื่อดำเนินการต่อ",
-  "Rakazo stopped unexpectedly.": "Rakazo หยุดทำงานโดยไม่คาดหมาย",
+  "FeeJ stopped unexpectedly.": "FeeJ หยุดทำงานโดยไม่คาดหมาย",
   Reload: "โหลดใหม่",
   "Mac app control": "การควบคุมแอปบน Mac",
   "Set up Mac app control": "ตั้งค่าการควบคุมแอปบน Mac",
-  "Commands already work. To use apps, allow Accessibility and Screen Recording for Rakazo in System Settings, then restart Rakazo.":
-    "คำสั่งใช้งานได้แล้ว หากจะใช้แอป ให้อนุญาต Accessibility และการบันทึกหน้าจอให้ Rakazo ในการตั้งค่าระบบ แล้วเริ่ม Rakazo ใหม่",
+  "Commands already work. To use apps, allow Accessibility and Screen Recording for FeeJ in System Settings, then restart FeeJ.":
+    "คำสั่งใช้งานได้แล้ว หากจะใช้แอป ให้อนุญาต Accessibility และการบันทึกหน้าจอให้ FeeJ ในการตั้งค่าระบบ แล้วเริ่ม FeeJ ใหม่",
   "Open System Settings": "เปิดการตั้งค่าระบบ",
-  "Restart Rakazo": "เริ่ม Rakazo ใหม่",
+  "Restart FeeJ": "เริ่ม FeeJ ใหม่",
   "Not Now": "ไว้ก่อน",
-  "Restart Rakazo to finish setup": "เริ่ม Rakazo ใหม่เพื่อตั้งค่าให้เสร็จ",
+  "Restart FeeJ to finish setup": "เริ่ม FeeJ ใหม่เพื่อตั้งค่าให้เสร็จ",
   // Page apps
   "Keep on Top": "อยู่ด้านบนเสมอ",
-  "Open in Rakazo": "เปิดใน Rakazo",
+  "Open in FeeJ": "เปิดใน FeeJ",
   "Uninstall…": "ถอนการติดตั้ง…",
   "Uninstall {name}?": "ถอนการติดตั้ง {name} หรือไม่",
   Uninstall: "ถอนการติดตั้ง",
@@ -235,4 +268,29 @@ export const TH_MESSAGES: Record<string, string> = {
   "Allow {name} to show notifications?": "อนุญาตให้ {name} แสดงการแจ้งเตือนหรือไม่",
   "{name} was removed.": "{name} ถูกลบแล้ว",
   "Move to Trash": "ย้ายไปที่ถังขยะ",
+  "Can't read this part of the screen.": "อ่านส่วนนี้ของหน้าจอไม่ได้",
+  "Click something to ask about it, or drag to select an area.": "คลิกสิ่งที่ต้องการถาม หรือลากเพื่อเลือกพื้นที่",
+  "Drag the app into the list and turn it on.": "ลากแอปไปไว้ในรายการแล้วเปิดใช้งาน",
+  "Return to FeeJ": "กลับไปที่ FeeJ",
+  "Point and Ask works in other apps. Move FeeJ out of the way.":
+    "ใช้ «ชี้แล้วถาม» ได้ในแอปอื่น เลื่อนหน้าต่าง FeeJ ไปด้านข้าง",
+  "Can't tell which window is on top here.": "บอกไม่ได้ว่าหน้าต่างใดอยู่บนสุดตรงนี้",
+  "Password fields can't be picked.": "เลือกช่องรหัสผ่านไม่ได้",
+  "Picking isn't available on this desktop. Press Enter to ask without picking.":
+    "เดสก์ท็อปนี้ไม่รองรับการเลือก กด Enter เพื่อถามโดยไม่เลือก",
+  "Point and Ask": "ชี้แล้วถาม",
+  "Region of {app}": "พื้นที่ของ {app}",
+  Screen: "หน้าจอ",
+  "Screen region": "พื้นที่หน้าจอ",
+  "This looks like a password or key, so it can't be picked.": "ดูเหมือนเป็นรหัสผ่านหรือคีย์ จึงเลือกไม่ได้",
+  "This window is private, so it can't be picked.": "หน้าต่างนี้เป็นแบบส่วนตัว จึงเลือกไม่ได้",
+  "To pick a region, allow FeeJ in System Settings > Privacy & Security > Screen Recording.":
+    "หากต้องการเลือกพื้นที่ ให้อนุญาต FeeJ ใน การตั้งค่าระบบ > ความเป็นส่วนตัวและความปลอดภัย > การบันทึกหน้าจอ",
+  "To pick, allow FeeJ in System Settings > Privacy & Security > Accessibility.":
+    "หากต้องการเลือก ให้อนุญาต FeeJ ใน การตั้งค่าระบบ > ความเป็นส่วนตัวและความปลอดภัย > การช่วยการเข้าถึง",
+  "Turn on accessibility support to pick.": "เปิดการรองรับการช่วยการเข้าถึงเพื่อเลือก",
+  "Can’t reach FeeJ Cloud": "ไม่สามารถเชื่อมต่อกับ FeeJ Cloud ได้",
+  "Can’t reach {host}": "ไม่สามารถเชื่อมต่อกับ {host} ได้",
+  "Reconnecting…": "กำลังเชื่อมต่อใหม่…",
+  "Switch server": "เปลี่ยนเซิร์ฟเวอร์",
 };

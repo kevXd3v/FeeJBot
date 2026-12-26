@@ -39,7 +39,7 @@ export const COMPOSE_PROJECT_NAME_OVERRIDE_ENV = "RAKAZO_COMPOSE_PROJECT_NAME";
 /**
  * The services a recreate replaces. `updater` is deliberately absent: it is the process running
  * the update, and recreating it would kill the run half way through. `postgres` and `caddy` are
- * absent because neither uses the Rakazo image.
+ * absent because neither uses the FeeJ image.
  */
 export const RECREATED_SERVICES = ["api", "worker", "web"] as const;
 
@@ -579,10 +579,13 @@ export function upsertEnvAssignments(
   return rendered.endsWith(newline) ? rendered : `${rendered}${newline}`;
 }
 
+type UpdateChannel = "main" | "stable";
+
 export interface UpdateRequest {
   repoUrl: string;
   branch: string;
   official: boolean;
+  channel: UpdateChannel;
 }
 
 export type UpdateRequestResult = { request: UpdateRequest } | { error: string };
@@ -594,14 +597,23 @@ export type UpdateRequestResult = { request: UpdateRequest } | { error: string }
 export function validateUpdateRequest(input: {
   repoUrl?: unknown;
   branch?: unknown;
+  channel?: unknown;
 }): UpdateRequestResult {
   if (typeof input.repoUrl !== "string") return { error: "A repository URL is required." };
   if (typeof input.branch !== "string") return { error: "A branch is required." };
+  if (input.channel !== undefined && input.channel !== "main" && input.channel !== "stable") {
+    return { error: 'Update channel must be "main" or "stable".' };
+  }
   const url = normalizeRepoUrl(input.repoUrl);
   if ("error" in url) return { error: url.error };
   const branch = normalizeUpdateBranch(input.branch);
   if ("error" in branch) return { error: branch.error };
   return {
-    request: { repoUrl: url.url, branch: branch.branch, official: isOfficialRepoUrl(url.url) },
+    request: {
+      repoUrl: url.url,
+      branch: branch.branch,
+      official: isOfficialRepoUrl(url.url),
+      channel: input.channel ?? "stable",
+    },
   };
 }

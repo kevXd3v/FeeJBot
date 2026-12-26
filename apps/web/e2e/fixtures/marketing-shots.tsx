@@ -90,6 +90,7 @@ function inboxBot(): Bot {
     voiceId: null,
     autoSpeak: false,
     replyMode: "chat",
+    conversationMode: "shared",
     modelProvider: "openai",
     modelId: "gpt-4.1",
     thinkingLevel: null,
@@ -126,6 +127,8 @@ function CreateShot() {
     <main data-ready={ready ? "true" : "false"} className="min-h-screen bg-background">
       <CreateBotDialog
         avatarSet="organic"
+        spaces={[]}
+        currentSpaceId={null}
         onCreate={async () => undefined}
         onCancel={() => undefined}
       />
@@ -169,7 +172,12 @@ function RoutineShot() {
     webhookEnabled: false,
     githubEnabled: false,
     messageProvider: null,
+    spaceEvents: [],
+    appTriggers: [],
     emailSenders: null,
+    eventContains: {},
+    savedEventFilters: {},
+    eventWhere: {},
     active: true,
     timezone: null,
     endsOn: "",
@@ -333,7 +341,7 @@ function SubscriptionShot() {
         onTimezoneChange={async () => undefined}
         labs={[]}
         labsAvailable={[]}
-        onLabsChange={async () => undefined}
+        onLabToggle={async () => undefined}
         onClose={() => undefined}
       />
     </main>

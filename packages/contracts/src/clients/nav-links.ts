@@ -2,7 +2,7 @@ import * as z from "zod";
 
 /**
  * Operator-configured menu links (RAKAZO_NAV_LINKS) that open a same-origin page inside the app.
- * The operator's reverse proxy serves the path; Rakazo only frames it.
+ * The operator's reverse proxy serves the path; FeeJ only frames it.
  */
 
 /** App-owned paths a link must not frame. */
@@ -13,14 +13,18 @@ const BASE = "http://rakazo.invalid";
 /**
  * The ways a proxy may route the path: as written (lower-cased), and percent-decoded and
  * resolved again, so `/API`, `/%61pi`, `/x/..%2fapi` and `/api/%2f..` each count as `/api`.
- * Undefined when the encoding is malformed.
+ * Undefined when the encoding is malformed or decodes to a protocol-relative or backslash path.
  */
 function routedPathnames(pathname: string): string[] | undefined {
   try {
-    return [
-      pathname.toLowerCase(),
-      new URL(decodeURIComponent(pathname).toLowerCase(), BASE).pathname,
-    ];
+    // Re-encode ordinary spaces so valid `%20` segments stay path data while other whitespace remains rejected.
+    const decodedRaw = decodeURIComponent(pathname).toLowerCase().replaceAll(" ", "%20");
+    if (!decodedRaw.startsWith("/") || decodedRaw.startsWith("//") || /[\\\s]/.test(decodedRaw)) {
+      return undefined;
+    }
+    const decoded = new URL(decodedRaw, BASE);
+    if (decoded.origin !== BASE) return undefined;
+    return [pathname.toLowerCase(), decoded.pathname, decoded.pathname.replace(/\/{2,}/g, "/")];
   } catch {
     return undefined;
   }
@@ -41,7 +45,7 @@ export const NavLinkSchema = z.object({
   id: z.string().regex(/^[a-z0-9-]{1,32}$/),
   label: z.string().trim().min(1).max(40),
   path: z.string().max(400).refine(isSameOriginPath),
-  /** Lets the page use its own origin, and so the signed-in user's access to Rakazo. */
+  /** Lets the page use its own origin, and so the signed-in user's access to FeeJ. */
   trusted: z.boolean().default(false),
 });
 export type NavLink = z.infer<typeof NavLinkSchema>;

@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { transcriptTime } from "@rakazo/i18n/meeting";
+import { meetingAttendeesLabel, transcriptTime } from "@rakazo/i18n/meeting";
 import { Button } from "@rakazo/ui-web";
 import type { QueryKey } from "@tanstack/react-query";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -49,8 +49,14 @@ export function MeetingTranscript({
       </p>
     );
   }
+  const attendees = meetingAttendeesLabel(transcript.data);
   return (
     <div className="flex flex-col gap-4">
+      {attendees ? (
+        <p className="text-body-sm text-muted-foreground" dir="auto">
+          {attendees}
+        </p>
+      ) : null}
       <ol
         aria-label={t`Transcript turns`}
         className="flex max-h-[min(38vh,28rem)] flex-col gap-4 overflow-auto"
@@ -102,7 +108,7 @@ export function MeetingTranscript({
         <ConfirmDialog
           title={t`Delete this transcript?`}
           confirmLabel={t`Delete transcript`}
-          description={t`The transcript will be removed from Rakazo.`}
+          description={t`The transcript will be removed from FeeJ.`}
           busy={removal.pending}
           error={
             removal.error && errorDetails(removal.error, t`Could not delete transcript`).message

@@ -12,6 +12,7 @@ import type {
   BillingSubscriptionStatus,
 } from "@rakazo/adapter-kit";
 import {
+  BILLING_REQUEST_TIMEOUT_MS,
   BillingCheckoutCompletedError,
   BillingCustomerNotFoundError,
   BillingNoMonthlyCreditsError,
@@ -25,11 +26,11 @@ import {
   HeldCreditAmountSchema,
   ModelCreditAmountSchema,
 } from "@rakazo/contracts";
-import { readBoundedJsonResponse } from "@rakazo/core";
+import { parseRetryAfter, readBoundedJsonResponse } from "@rakazo/core";
 import { z } from "zod";
 import { stripeInvoiceRefund } from "./stripe-invoice-refund.js";
 
-export const STRIPE_API_VERSION = "2026-09-30.endive";
+const STRIPE_API_VERSION = "2026-09-30.endive";
 const WEBHOOK_TOLERANCE_SECONDS = 300;
 const MAX_RETRIES = 2;
 const MAX_RETRY_DELAY_MS = 5_000;
@@ -254,7 +255,7 @@ export class StripeBillingProvider implements BillingProvider {
                 price: await this.recurringPrice(
                   `rakazo_monthly_credits_${input.amountCents}`,
                   input.amountCents,
-                  "Rakazo monthly model credits",
+                  "FeeJ monthly model credits",
                 ),
               }
             : {
@@ -262,7 +263,7 @@ export class StripeBillingProvider implements BillingProvider {
                 price_data: {
                   currency: "usd",
                   unit_amount: input.amountCents,
-                  product_data: { name: "Rakazo model credits" },
+                  product_data: { name: "FeeJ model credits" },
                 },
               },
         ],
@@ -297,7 +298,7 @@ export class StripeBillingProvider implements BillingProvider {
           price: await this.recurringPrice(
             `rakazo_monthly_credits_${amountCents}`,
             amountCents,
-            "Rakazo monthly model credits",
+            "FeeJ monthly model credits",
           ),
           quantity: 1,
         },
@@ -386,7 +387,7 @@ export class StripeBillingProvider implements BillingProvider {
       // An empty date clears a cancellation that was scheduled as a date.
       ...(resume &&
         (subscription.cancel_at_period_end ? { cancel_at_period_end: false } : { cancel_at: "" })),
-    });
+    }).catch(rethrowUncharged);
     return true;
   }
 
@@ -399,9 +400,7 @@ export class StripeBillingProvider implements BillingProvider {
         ? `${BYOK_PRICE_KEY_PREFIX}${period}_${amountCents}`
         : `${BYOK_PRICE_KEY_PREFIX}${tier}_${period}_${amountCents}`,
       amountCents,
-      tier === "standard"
-        ? "Rakazo own-key plan"
-        : `Rakazo own-key plan (${BYOK_TIERS[tier].name})`,
+      tier === "standard" ? "FeeJ own-key plan" : `FeeJ own-key plan (${BYOK_TIERS[tier].name})`,
       interval,
     );
   }
@@ -767,7 +766,7 @@ export class StripeBillingProvider implements BillingProvider {
     return paidAt ? { ...snapshot, paidAt } : snapshot;
   }
 
-  private async firstPaymentAt(subscriptionId: string) {
+  async firstPaymentAt(subscriptionId: string) {
     const invoices = await this.listPages(
       `/v1/invoices?subscription=${encodeURIComponent(subscriptionId)}&status=paid`,
       z.object({
@@ -783,27 +782,23 @@ export class StripeBillingProvider implements BillingProvider {
     return paid.length ? fromSeconds(Math.min(...paid)) : null;
   }
 
-  async updateSeats(customerId: string, seats: number) {
-    // Ended subscriptions refuse updates, as do incomplete ones from Checkout. Unpaid and paused
-    // ones accept them, so they resume with the right seats.
+  async updateSeats(customerId: string, seats: number, beforeWrite?: () => Promise<void>) {
+    // Unpaid and paused subscriptions accept updates, so they resume with the right seats.
     for (;;) {
       const chosen = pickStripeSubscription(await this.listLiveSubscriptions(customerId));
       if (!chosen || !holdsBillingSubscription(chosen.status)) return;
-      if (
-        creditAmount(chosen.subscription.metadata?.rakazo_credit_cents) ||
-        isByokPlan(chosen.subscription)
-      )
+      const { subscription } = chosen;
+      if (creditAmount(subscription.metadata?.rakazo_credit_cents) || isByokPlan(subscription))
         return;
-      const item = chosen.subscription.items.data[0];
+      const item = subscription.items.data[0];
       if (!item || item.quantity === seats) return;
       try {
-        await this.request("POST", `/v1/subscription_items/${encodeURIComponent(item.id)}`, {
-          quantity: seats,
-          proration_behavior: "create_prorations",
-        });
+        const path = `/v1/subscription_items/${encodeURIComponent(item.id)}`;
+        const params = { quantity: seats, proration_behavior: "create_prorations" };
+        await this.request("POST", path, params, { beforeWrite });
         return;
       } catch (error) {
-        await this.rethrowUnlessEnded(error, customerId, chosen.subscription.id);
+        await this.rethrowUnlessEnded(error, customerId, subscription.id);
       }
     }
   }
@@ -858,7 +853,7 @@ export class StripeBillingProvider implements BillingProvider {
         description: "Referral reward",
         metadata: { [BALANCE_REFERENCE_METADATA]: referenceId },
       },
-      `rakazo-balance-${referenceId}`,
+      { idempotencyKey: `rakazo-balance-${referenceId}` },
     );
   }
 
@@ -942,17 +937,20 @@ export class StripeBillingProvider implements BillingProvider {
     method: "GET" | "POST" | "DELETE",
     path: string,
     params?: Record<string, unknown> | string,
-    fixedIdempotencyKey?: string,
+    options?: { idempotencyKey?: string; beforeWrite?: () => Promise<void> },
   ): Promise<unknown> {
     const body = typeof params === "string" ? params : params && encodeStripeForm(params);
     // One key per call: retries replay the first outcome, a later call starts fresh. Stripe
     // keeps a key's response, even a 500, for 24 hours, so a fixed key would wedge the call.
-    const idempotencyKey = method === "POST" ? (fixedIdempotencyKey ?? randomUUID()) : undefined;
+    const idempotencyKey =
+      method === "POST" ? (options?.idempotencyKey ?? randomUUID()) : undefined;
     for (let attempt = 0; ; attempt++) {
+      // A retry delay can consume the lease time reserved for the previous attempt.
+      if (options?.beforeWrite) await options.beforeWrite();
       const response = await this.fetchImpl(`${this.apiBase}${path}`, {
         method,
         redirect: "error",
-        signal: AbortSignal.timeout(30_000),
+        signal: AbortSignal.timeout(BILLING_REQUEST_TIMEOUT_MS),
         headers: {
           Authorization: `Bearer ${this.config.secretKey}`,
           "Stripe-Version": STRIPE_API_VERSION,
@@ -999,8 +997,7 @@ function shouldRetry(response: Response): boolean {
 }
 
 function retryDelayMs(response: Response, attempt: number): number {
-  const retryAfter = Number(response.headers.get("retry-after"));
-  const delay = retryAfter > 0 ? retryAfter * 1000 : 500 * 2 ** attempt;
+  const delay = parseRetryAfter(response.headers.get("retry-after")) || 500 * 2 ** attempt;
   return Math.min(delay, MAX_RETRY_DELAY_MS);
 }
 

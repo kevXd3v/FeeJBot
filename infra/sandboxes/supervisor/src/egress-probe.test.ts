@@ -6,6 +6,8 @@ import { describe, expect, it, vi } from "vitest";
 import {
   EGRESS_PROBE_BRIDGE,
   EGRESS_PROBE_NETWORK,
+  EgressDnsUnreachable,
+  EgressNotEnforced,
   egressProbeScript,
   egressProbeVerdict,
   verifyRestrictedEgress,
@@ -184,7 +186,8 @@ describe("egress probe", () => {
     const error = await verifyRestrictedEgress(docker, "computer:test", ["1.1.1.1"]).catch(
       (error) => error,
     );
-    expect(error.constructor).toBe(Error);
+    expect(error).toBeInstanceOf(EgressDnsUnreachable);
+    expect(error).not.toBeInstanceOf(EgressNotEnforced);
     expect(error.message).toBe(
       "No SANDBOX_COMPUTER_DNS server answered from a restricted computer network; set servers reachable from there, such as public resolvers (see docs/self-host-docker-computers.md)",
     );
@@ -195,6 +198,31 @@ describe("egress probe", () => {
   it("reuses a probe network left by an earlier run", async () => {
     const { docker } = fakeDocker({ createNetworkError: new Error("network already exists") });
     await expect(verifyRestrictedEgress(docker, "computer:test")).resolves.toBeUndefined();
+  });
+
+  it("probes on an explicit subnet when Docker address pools are full", async () => {
+    const fake = fakeDocker();
+    const createNetwork = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("all predefined address pools have been fully subnetted"))
+      .mockResolvedValue({});
+    const docker = {
+      ...fake.raw,
+      createNetwork,
+      listNetworks: vi.fn().mockResolvedValue([{ IPAM: { Config: [{ Subnet: "10.79.0.0/28" }] } }]),
+    } as unknown as Docker;
+    await expect(verifyRestrictedEgress(docker, "computer:test")).resolves.toBeUndefined();
+    expect(createNetwork).toHaveBeenCalledTimes(2);
+    expect(createNetwork).toHaveBeenLastCalledWith({
+      Name: EGRESS_PROBE_NETWORK,
+      Driver: "bridge",
+      CheckDuplicate: true,
+      Labels: { "rakazo.egressProbe": "true" },
+      Options: { "com.docker.network.bridge.name": EGRESS_PROBE_BRIDGE },
+      EnableIPv6: false,
+      IPAM: { Driver: "default", Config: [{ Subnet: "10.79.0.16/28" }] },
+    });
+    expect(fake.network.remove).toHaveBeenCalledOnce();
   });
 
   it.each([
