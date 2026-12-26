@@ -65,8 +65,7 @@ export const AR_MESSAGES: Record<string, string> = {
     "لا تعمل التحديثات التلقائية إلا في نسخة مثبّتة.",
   "No desktop releases are published for this build yet.":
     "لم يُنشر أي إصدار لسطح المكتب لهذه النسخة بعد.",
-  "Move FeeJ to Applications to install updates.":
-    "انقل FeeJ إلى Applications لتثبيت التحديثات.",
+  "Move FeeJ to Applications to install updates.": "انقل FeeJ إلى Applications لتثبيت التحديثات.",
   "Free up disk space to install updates.": "حرّر مساحة على القرص لتثبيت التحديثات.",
   "This update could not be verified. Reinstall FeeJ from a trusted download.":
     "تعذّر التحقق من هذا التحديث. أعد تثبيت FeeJ من مصدر تنزيل موثوق.",
@@ -117,8 +116,7 @@ export const AR_MESSAGES: Record<string, string> = {
     "تعذّر فتح تسجيل الدخول عبر المتصفح. أغلق محاولات تسجيل الدخول الأخرى وأعد المحاولة.",
   "Sign-in callback rejected. Return to FeeJ to retry.":
     "رُفض رد تسجيل الدخول. عُد إلى FeeJ لإعادة المحاولة.",
-  "You can close this tab and return to FeeJ.":
-    "يمكنك إغلاق علامة التبويب هذه والعودة إلى FeeJ.",
+  "You can close this tab and return to FeeJ.": "يمكنك إغلاق علامة التبويب هذه والعودة إلى FeeJ.",
 
   // Setup window
   "Set up FeeJ": "إعداد FeeJ",
@@ -153,8 +151,7 @@ export const AR_MESSAGES: Record<string, string> = {
   "Could not start the local stack. Try again.": "تعذّر تشغيل المكدس المحلي. حاول مرة أخرى.",
   "Could not run the connection check. Try again.": "تعذّر إجراء التحقق من الاتصال. حاول مرة أخرى.",
   "Setup bridge unavailable.": "جسر الإعداد غير متاح.",
-  "Setup could not start. Quit FeeJ and try again.":
-    "تعذّر بدء الإعداد. أنهِ FeeJ وحاول مرة أخرى.",
+  "Setup could not start. Quit FeeJ and try again.": "تعذّر بدء الإعداد. أنهِ FeeJ وحاول مرة أخرى.",
 
   // Connecting to a server
   "Enter a server address.": "أدخل عنوان خادم.",

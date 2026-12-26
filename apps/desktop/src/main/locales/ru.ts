@@ -162,8 +162,7 @@ export const RU_MESSAGES: Record<string, string> = {
   "Invalid custom headers": "Недопустимые пользовательские заголовки",
   "That address redirects elsewhere. Enter the final FeeJ server address.":
     "Этот адрес перенаправляет в другое место. Введите конечный адрес сервера FeeJ.",
-  "That address did not respond like a FeeJ server.":
-    "Этот адрес ответил не так, как сервер FeeJ.",
+  "That address did not respond like a FeeJ server.": "Этот адрес ответил не так, как сервер FeeJ.",
   "The server answered with HTTP {status}.": "Сервер ответил с кодом HTTP {status}.",
   "Timed out reaching that address.": "Истекло время ожидания ответа по этому адресу.",
   "Nothing is listening at that address yet.": "По этому адресу пока ничего не отвечает.",

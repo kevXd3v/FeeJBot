@@ -810,15 +810,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   for (const [path, reason] of SYSTEM_CONTEXT_PATHS) {
     app.use(path, (_c, next) => runAsSystem(reason, next));
   }
-  const departureDeps = { prisma, sandbox, home, dataDir: env.dataDir, jobs, events, meetings };
-  directory?.mount(app, {
-    ...departureDeps,
-    pushTokens,
-    devices: deviceSessions,
-    meetingCalendar,
-    afterDeparture: (actor, departure) =>
-      afterSpaceDeparture({ ...departureDeps, meetingCalendar, appTriggers }, actor, departure),
-  });
+  directory?.mount(app, administration.status);
   mountAuthCapabilities(app, { env, auth, email, billing, prisma });
   app.on(["GET", "POST"], "/api/auth/*", async (c) => {
     const path = new URL(c.req.url).pathname.replace("/api/auth", "");

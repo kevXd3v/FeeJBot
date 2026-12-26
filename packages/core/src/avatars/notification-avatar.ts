@@ -58,7 +58,7 @@ export function notificationAvatarSource(
       .map((cx) => `<ellipse cx="${cx}" cy="${cy}" rx="${width / 2}" ry="${height / 2}"/>`)
       .join("");
     viewBox = LOGO_AVATAR_VIEWBOX;
-    body = `<g transform="translate(0 ${LOGO_AVATAR_BODY_Y})"><path d="${BUNNY_BODY_PATH}" fill="${fill}"/>${BUNNY_EAR_PATHS.map((d) => `<path d="${d}" fill="${fill}"/>`).join("")}<circle cx="50" cy="49" r="30" fill="${fill}"/><g fill="${logoAvatarEyeInk(fill, lightTokens)}">${eyes}</g></g>`;
+    body = `<g transform="translate(0 ${LOGO_AVATAR_BODY_Y})"><path d="${BUNNY_BODY_PATH}" fill="${fill}"/>${BUNNY_EAR_PATHS.map((d) => `<path d="${d}" fill="${fill}"/>`).join("")}<circle cx="50" cy="49" r="30" fill="${fill}"/><g fill="${logoAvatarEyeInk(fill, tokens)}">${eyes}</g></g>`;
   } else {
     const seed = avatarIdentitySeed(bot.id);
     viewBox = ORGANIC_AVATAR_VIEWBOX;

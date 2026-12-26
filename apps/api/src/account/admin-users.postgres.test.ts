@@ -6,9 +6,15 @@ import { createAuth, OPERATOR_RESET_STORAGE_PREFIX } from "@rakazo/auth";
 import type { AdminUserSetupLink, RpcOutput } from "@rakazo/contracts";
 import { asSystem, bootstrapUserSpace } from "@rakazo/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { sessionCookieHeader } from "../../../../packages/testkit/src/index.js";
 import type { AppHandles } from "../app.js";
 import { createApp } from "../app.js";
+
+function sessionCookieHeader(response: Response) {
+  return response.headers
+    .getSetCookie()
+    .map((cookie) => cookie.split(";")[0])
+    .join("; ");
+}
 
 const databaseUrl = process.env.VERIFY_DATABASE === "1" ? process.env.DATABASE_URL : undefined;
 const webOrigin = "http://127.0.0.1:5173";
@@ -94,6 +100,7 @@ describe.skipIf(!databaseUrl)("private web account administration", () => {
           email,
           name: email.split("@")[0]!,
           emailVerified: true,
+          serverAdmin: email === outsider,
           accounts: {
             create: { id: randomUUID(), providerId: "credential", accountId: id, password: hash },
           },
@@ -161,6 +168,16 @@ describe.skipIf(!databaseUrl)("private web account administration", () => {
       (await rpc("create", { name: "Protected", email: pluginAdmin.toUpperCase() }, ownerCookie))
         .status,
     ).toBe(403);
+  });
+
+  it("protects new server admins from operator changes and outstanding password links", async () => {
+    const user = await provision("server-admin");
+    await db.user.update({ where: { id: user.id }, data: { serverAdmin: true } });
+    expect((await reset(user.link)).status).toBe(400);
+    expect((await rpc("issuePasswordLink", { userId: user.id }, ownerCookie)).status).toBe(403);
+    expect((await rpc("setActive", { userId: user.id, active: false }, ownerCookie)).status).toBe(
+      403,
+    );
   });
 
   it("creates a private account whose single-use link installs its first password", async () => {

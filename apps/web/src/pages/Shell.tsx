@@ -990,7 +990,6 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
       ) : null}
     </BotsSidebarLayout>
   );
-
   return (
     <SpaceRpcProvider spaceId={openSpaceId}>
       <InboundOriginProvider value={bootstrapMe?.inboundOrigin}>

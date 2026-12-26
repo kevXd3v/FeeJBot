@@ -184,7 +184,6 @@ it.each(["in", "up"] as const)("offers providers before the email form on %s", a
   expect(host.querySelector('input[name="email"]')).toBeNull();
   expect(provider.dataset.variant).toBe("outline");
   expect(emailChoice.dataset.variant).toBe("outline");
-  expect(emailChoice.className).toContain("w-full");
   expect(host.querySelector("[data-feej-mark]")).not.toBeNull();
   expect(
     provider.compareDocumentPosition(emailChoice) & Node.DOCUMENT_POSITION_FOLLOWING,

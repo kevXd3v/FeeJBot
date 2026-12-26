@@ -379,6 +379,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
   it("rejects unauthenticated calls to every protected RPC family", async () => {
     const calls = exhaustiveProtectedCalls([
       ["me"],
+      ["feedback/submit", { kind: "feedback", description: "Test" }],
       ["adminUsers/list", { status: "all" }],
       ["adminUsers/create", { name: "Test", email: "test@example.test" }],
       ["adminUsers/issuePasswordLink", { userId: "missing-account" }],
@@ -982,7 +983,6 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["billing/claimReferral"],
       ["billing/redeemCreditCode", { code: "NOT-A-REAL-CODE" }],
       ["accessGrants/list"],
-      ["adminUsers/list", { status: "all" }],
       ["accessGrants/codes"],
       ["accessGrants/create"],
       ["accessGrants/revoke"],

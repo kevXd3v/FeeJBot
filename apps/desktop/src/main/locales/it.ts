@@ -123,8 +123,7 @@ export const IT_MESSAGES: Record<string, string> = {
     "Impossibile aprire l'accesso nel browser. Chiudi gli altri tentativi di accesso e riprova.",
   "Sign-in callback rejected. Return to FeeJ to retry.":
     "Callback di accesso rifiutato. Torna su FeeJ per riprovare.",
-  "You can close this tab and return to FeeJ.":
-    "Puoi chiudere questa scheda e tornare su FeeJ.",
+  "You can close this tab and return to FeeJ.": "Puoi chiudere questa scheda e tornare su FeeJ.",
 
   // Setup window
   "Set up FeeJ": "Configura FeeJ",

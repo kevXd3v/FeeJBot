@@ -17,6 +17,7 @@ import {
 import { useId, useState } from "react";
 import { useIdentityConfirmation } from "../../components/account/ConfirmIdentityDialog";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
+import { Notice } from "../../components/Notice";
 import { useCopyText } from "../../lib/copy-text";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
 import { errorText } from "../../lib/query/user-error";
@@ -151,11 +152,7 @@ export function AdminUserOperationDialog({
                   />
                 </Field>
               </FieldGroup>
-              {error ? (
-                <p className="text-body text-destructive" role="alert">
-                  {error}
-                </p>
-              ) : null}
+              {error ? <Notice tone="error">{error}</Notice> : null}
               <DialogFooter>
                 <Button type="button" variant="ghost" onClick={onClose} disabled={change.pending}>
                   <Trans>Cancel</Trans>

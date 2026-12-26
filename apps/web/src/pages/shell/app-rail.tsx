@@ -2,7 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { WorkspaceAppDescriptor, WorkspaceAppId } from "@rakazo/contracts";
 import { workspaceAppLabel } from "@rakazo/i18n/workspace-apps";
 import { Button, buttonVariants, cn, TooltipProvider } from "@rakazo/ui-web";
-import { Calendar, Mail, MessagesSquare, SquareKanban, Table2 } from "lucide-react";
+import { Calendar, Mail, MessagesSquare, ShieldCheck, SquareKanban, Table2 } from "lucide-react";
 import type { ReactNode, RefObject } from "react";
 import { createContext, Suspense, use, useLayoutEffect, useMemo, useRef } from "react";
 import { Link, matchPath, Outlet, useLocation } from "react-router-dom";
@@ -13,6 +13,7 @@ import { desktopBridge, windowChromeKind } from "../../lib/platform/desktop";
 import { useQueryUserId } from "../../lib/query/query";
 import type { Organization } from "../../lib/spaces/organizations";
 import { switchOrganization, useOrganizations } from "../../lib/spaces/organizations";
+import { useAdministrationHref } from "../../lib/use-lab";
 
 type OpenSpaceChat = (spaceId: string, path: string) => void;
 
@@ -40,13 +41,14 @@ export function useRailSpaceSwitch(openSpaceChat: OpenSpaceChat) {
 
 /**
  * Chats and workspace apps share one frame, so switching between them keeps the rail in place.
- * The rail shows when at least one workspace app is enabled, or for someone in more than one
- * organization.
+ * The rail shows when at least one workspace app is enabled, for someone in more than one
+ * organization, or for an admin.
  */
 export function AppRailLayout({ apps }: { apps: readonly WorkspaceAppDescriptor[] }) {
   const { organizations, activeOrganizationId } = useOrganizations();
   const showOrganizations = organizations.length > 1;
-  const shown = apps.length > 0 || showOrganizations;
+  const administrationHref = useAdministrationHref();
+  const shown = apps.length > 0 || showOrganizations || Boolean(administrationHref);
   const openSpaceChat = useRef<OpenSpaceChat | undefined>(undefined);
   const context = useMemo(() => ({ shown, openSpaceChat }), [shown]);
   // The same tree either way, so the rail appearing never remounts the page beside it.
@@ -56,6 +58,7 @@ export function AppRailLayout({ apps }: { apps: readonly WorkspaceAppDescriptor[
         {shown ? (
           <AppRail
             apps={apps}
+            administrationHref={administrationHref}
             organizations={showOrganizations ? organizations : []}
             activeOrganizationId={activeOrganizationId}
             openSpaceChat={openSpaceChat}
@@ -86,11 +89,13 @@ export function isWideAppRail(desktop = desktopBridge()) {
 /** Narrow icon rail; on macOS the native traffic lights span past its border, while frameless controls widen it to fit. */
 function AppRail({
   apps,
+  administrationHref,
   organizations,
   activeOrganizationId,
   openSpaceChat,
 }: {
   apps: readonly WorkspaceAppDescriptor[];
+  administrationHref?: "/admin";
   organizations: Organization[];
   activeOrganizationId: string | null;
   openSpaceChat: RefObject<OpenSpaceChat | undefined>;
@@ -100,7 +105,7 @@ function AppRail({
   const { pathname } = useLocation();
   const desktop = desktopBridge();
   const hasWindowChrome = windowChromeKind(desktop) !== "none";
-  const hasApps = apps.length > 0;
+  const hasSections = apps.length > 0 || Boolean(administrationHref);
   const appMeta: Record<WorkspaceAppId, { label: string; icon: ReactNode }> = {
     mail: { label: workspaceAppLabel("mail"), icon: <Mail strokeWidth={1.75} /> },
     calendar: { label: workspaceAppLabel("calendar"), icon: <Calendar strokeWidth={1.75} /> },
@@ -130,10 +135,10 @@ function AppRail({
             onSwitch={() => void switchOrganization(userId, organization, openSpaceChat.current)}
           />
         ))}
-        {organizations.length > 0 && hasApps ? (
+        {organizations.length > 0 && hasSections ? (
           <div className="my-1 w-9 border-t border-sidebar-border" />
         ) : null}
-        {hasApps ? (
+        {hasSections ? (
           <>
             <RailLink to="/app" label={t`Chats`} active={activeAppId === null}>
               <MessagesSquare strokeWidth={1.75} />
@@ -151,6 +156,11 @@ function AppRail({
                 </RailLink>
               );
             })}
+            {administrationHref ? (
+              <RailLink to={administrationHref} label={t`Administration`} active={false}>
+                <ShieldCheck strokeWidth={1.75} />
+              </RailLink>
+            ) : null}
           </>
         ) : null}
       </nav>

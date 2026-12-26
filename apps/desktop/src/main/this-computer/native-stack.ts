@@ -221,8 +221,7 @@ export async function choosePort(
 
 const downloadFailed = () =>
   t("Downloading FeeJ failed. Check the internet connection, then retry.");
-const servicesFailed = () =>
-  t("FeeJ services did not start. Check the output below, then retry.");
+const servicesFailed = () => t("FeeJ services did not start. Check the output below, then retry.");
 
 export class NativeStackController extends StackLifecycle {
   private background: AbortController | null = null;

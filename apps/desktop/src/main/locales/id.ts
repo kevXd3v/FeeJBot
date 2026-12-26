@@ -120,8 +120,7 @@ export const ID_MESSAGES: Record<string, string> = {
     "Tidak dapat membuka masuk lewat browser. Tutup upaya masuk lainnya lalu coba lagi.",
   "Sign-in callback rejected. Return to FeeJ to retry.":
     "Callback masuk ditolak. Kembali ke FeeJ untuk mencoba lagi.",
-  "You can close this tab and return to FeeJ.":
-    "Anda dapat menutup tab ini dan kembali ke FeeJ.",
+  "You can close this tab and return to FeeJ.": "Anda dapat menutup tab ini dan kembali ke FeeJ.",
 
   // Setup window
   "Set up FeeJ": "Siapkan FeeJ",

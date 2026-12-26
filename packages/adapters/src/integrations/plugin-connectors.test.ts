@@ -785,7 +785,7 @@ describe("GitHub acquisition", () => {
       "skills/zz-cut/notes.md": "A required reference.",
       "commands/extra.md": "A template that is outside the preview budget.",
     };
-    for (let i = 0; i < 197; i++) {
+    for (let i = 0; i < 347; i++) {
       const name = `skill-${i}`;
       documents[`skills/${name}/SKILL.md`] =
         `---\nname: ${name}\ndescription: Skill ${i}\n---\n\nSteps.\n`;
@@ -804,16 +804,19 @@ describe("GitHub acquisition", () => {
       fetcher: (source, signal) => fetchGitHubRepo(source, signal, read),
     });
 
-    expect(preview.skills).toHaveLength(197);
+    expect(preview.skills).toHaveLength(347);
     expect(preview.mcpServers).toMatchObject([{ endpoint: "https://notes.example.test/mcp" }]);
     expect(preview.skipped).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ name: "zz-cut", reason: expect.stringContaining("budget") }),
+        expect.objectContaining({
+          name: "zz-cut",
+          reason: expect.stringContaining("import limits"),
+        }),
         expect.objectContaining({ name: "commands/extra.md" }),
       ]),
     );
     const fileReads = read.mock.calls.filter(([url]) => url.includes("raw.githubusercontent.com"));
-    expect(fileReads).toHaveLength(200);
+    expect(fileReads).toHaveLength(350);
     expect(fileReads.some(([url]) => url.endsWith("notes.md") || url.endsWith("extra.md"))).toBe(
       false,
     );

@@ -125,6 +125,8 @@ const OVERSIZED_FILE = "\u0000";
 const UNREADABLE_FILE = "\u0001";
 /** A listed file that was outside the bounded preview. */
 const UNFETCHED_FILE = "\u0002";
+const overBudget = (name: string) =>
+  ({ kind: "skill_invalid", name, reason: "Plugin preview file limit reached" }) as const;
 /** A skill companion file validated from git tree metadata during preview; downloaded on install. */
 const PREVIEW_COMPANION_FILE = "\u0003";
 /** A whole component (skill folder, agent, command, MCP config or manifest) that is a link. */
@@ -317,12 +319,8 @@ export async function fetchGitHubRepo(
     const skillDocument =
       (hasManifest && /^skills\/[^/]+\/SKILL\.md$/.test(path)) ||
       (!hasManifest && (singleSkillMode ? path === "SKILL.md" : isSkillDocumentPath(path)));
-    if (standardComponent || skillDocument) {
-      const limit = catalogMode ? MAX_CATALOG_FILES : MAX_FILES;
-      if (!addWanted(path, limit) && !catalogMode && (entry.size ?? 0) <= fileByteLimit(path)) {
-        throw new Error("Plugin directory has too many files");
-      }
-    }
+    if (standardComponent || skillDocument)
+      addWanted(path, catalogMode ? MAX_CATALOG_FILES : MAX_FILES);
   }
   const download = async (paths: readonly string[]) => {
     const queue = [...paths];
@@ -434,8 +432,6 @@ function companionRefusal(companions: Array<[string, string]>): string | null {
   if (companions.some(([, text]) => text === UNREADABLE_FILE))
     return "Skills with links or submodules are not supported";
   if (companions.some(([, text]) => text === OVERSIZED_FILE)) return "Skill files are too large";
-  if (companions.some(([, text]) => text === UNFETCHED_FILE))
-    return "Skill files exceed the plugin preview budget; try the individual skill's GitHub folder";
   const bytes = companions.reduce((sum, [, text]) => sum + Buffer.byteLength(text), 0);
   if (bytes > MAX_AGENT_SKILL_FILES_BYTES) return "Skill files are too large";
   return null;
@@ -537,11 +533,7 @@ function collectAgents(
   for (const [path, content] of files) {
     if (!AGENT_FILE.test(path)) continue;
     if (content === UNFETCHED_FILE) {
-      skipped.push({
-        kind: "skill_invalid",
-        name: path,
-        reason: "Plugin preview file limit reached",
-      });
+      skipped.push(overBudget(path));
       continue;
     }
     const parsed = parseSkillMd(content);
@@ -576,11 +568,7 @@ function collectCommands(
     // A command named like one of the plugin's skills repeats it.
     if (!name || names.has(name.toLowerCase())) continue;
     if (content === UNFETCHED_FILE) {
-      skipped.push({
-        kind: "skill_invalid",
-        name: path,
-        reason: "Plugin preview file limit reached",
-      });
+      skipped.push(overBudget(path));
       continue;
     }
     const front = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(content);

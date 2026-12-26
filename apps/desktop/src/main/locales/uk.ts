@@ -114,8 +114,7 @@ export const UK_MESSAGES: Record<string, string> = {
     "Не вдалося відкрити вхід через браузер. Закрийте інші спроби входу та повторіть.",
   "Sign-in callback rejected. Return to FeeJ to retry.":
     "Відповідь на вхід відхилено. Поверніться в FeeJ, щоб повторити.",
-  "You can close this tab and return to FeeJ.":
-    "Можете закрити цю вкладку й повернутися в FeeJ.",
+  "You can close this tab and return to FeeJ.": "Можете закрити цю вкладку й повернутися в FeeJ.",
   "Set up FeeJ": "Налаштувати FeeJ",
   "Quit FeeJ": "Вийти з FeeJ",
   "Welcome to FeeJ": "Вітаємо в FeeJ",

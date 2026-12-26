@@ -125,6 +125,7 @@ export function ShellSidebar({
   changelog,
   billingEnabled,
   navLinks,
+  administrationHref,
   openSettings,
   openIntegrations,
   openSkills,
@@ -166,6 +167,7 @@ export function ShellSidebar({
   changelog?: { me: Me | null | undefined; rpc: RpcClient; onMeUpdated: (next: Me) => void };
   billingEnabled?: boolean;
   navLinks: NavLink[];
+  administrationHref?: "/admin";
   openSettings: (section: SettingsSection) => void;
   openIntegrations: () => void;
   openSkills: () => void;
@@ -478,6 +480,7 @@ export function ShellSidebar({
             billingEnabled={billingEnabled}
             workspaceApps={workspaceApps}
             navLinks={navLinks}
+            administrationHref={administrationHref}
             closeMobileSidebar={() => setMobileOpen(false)}
             navigate={navigate}
             openSettings={openSettings}
@@ -499,6 +502,7 @@ function ShellSidebarFooter({
   billingEnabled,
   workspaceApps,
   navLinks,
+  administrationHref,
   closeMobileSidebar,
   navigate,
   openSettings,
@@ -513,6 +517,7 @@ function ShellSidebarFooter({
   billingEnabled?: boolean;
   workspaceApps: readonly WorkspaceAppDescriptor[];
   navLinks: NavLink[];
+  administrationHref?: "/admin";
   closeMobileSidebar: () => void;
   navigate: (path: string) => void;
   openSettings: (section: SettingsSection) => void;
@@ -614,6 +619,15 @@ function ShellSidebarFooter({
           setMenuOpen(false);
           openSettings("general");
         }}
+        onAdministration={
+          administrationHref
+            ? () => {
+                setMenuOpen(false);
+                closeMobileSidebar();
+                navigate(administrationHref);
+              }
+            : undefined
+        }
         usage={usage}
         onUsage={() => {
           setMenuOpen(false);

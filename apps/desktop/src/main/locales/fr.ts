@@ -116,8 +116,7 @@ export const FR_MESSAGES: Record<string, string> = {
     "Impossible d’ouvrir la connexion dans le navigateur. Fermez les autres tentatives de connexion et réessayez.",
   "Sign-in callback rejected. Return to FeeJ to retry.":
     "La réponse de connexion a été refusée. Revenez à FeeJ pour réessayer.",
-  "You can close this tab and return to FeeJ.":
-    "Vous pouvez fermer cet onglet et revenir à FeeJ.",
+  "You can close this tab and return to FeeJ.": "Vous pouvez fermer cet onglet et revenir à FeeJ.",
   "Set up FeeJ": "Configurer FeeJ",
   "Quit FeeJ": "Quitter FeeJ",
   "Welcome to FeeJ": "Bienvenue dans FeeJ",

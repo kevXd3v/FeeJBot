@@ -1,7 +1,7 @@
 import type { LabFeature, WorkspaceAppDescriptor } from "@rakazo/contracts";
 import { enabledWorkspaceApps } from "@rakazo/contracts";
 import { useMemo, useSyncExternalStore } from "react";
-import { getLabs, subscribeLabs } from "./bootstrap";
+import { getAdministration, getLabs, subscribeLabs } from "./bootstrap";
 
 const EMPTY_LABS: readonly LabFeature[] = [];
 
@@ -29,5 +29,14 @@ export function useWorkspaceApps(): readonly WorkspaceAppDescriptor[] {
   return useMemo(
     () => enabledWorkspaceApps(key ? (key.split(",") as LabFeature[]) : EMPTY_LABS),
     [key],
+  );
+}
+
+/** Where this account's admin screens live; undefined for anyone who is not an admin. */
+export function useAdministrationHref() {
+  return useSyncExternalStore(
+    subscribeLabs,
+    () => getAdministration()?.href,
+    () => undefined,
   );
 }

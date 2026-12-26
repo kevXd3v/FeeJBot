@@ -33,8 +33,7 @@ export const HI_MESSAGES: Record<string, string> = {
     "अगर आपने कोई प्लगइन नहीं भेजा है, तो इस ईमेल को अनदेखा करें।",
   "{name} is in the FeeJ marketplace": "{name} FeeJ मार्केटप्लेस में है",
   "Your FeeJ plugin submission: {name}": "आपका FeeJ प्लगइन सबमिशन: {name}",
-  "{name} is now listed in the FeeJ plugin marketplace.":
-    "{name} अब FeeJ प्लगइन मार्केटप्लेस में लिस्ट है।",
+  "{name} is now listed in the FeeJ plugin marketplace.": "{name} अब FeeJ प्लगइन मार्केटप्लेस में लिस्ट है।",
   "We couldn't list {name} in the FeeJ plugin marketplace.":
     "हम {name} को FeeJ प्लगइन मार्केटप्लेस में लिस्ट नहीं कर सके।",
   "Confirm your FeeJ page claim": "FeeJ पर अपने पेज दावे की पुष्टि करें",

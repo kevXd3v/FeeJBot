@@ -36,7 +36,6 @@ import {
   createAuthMiddleware,
   getOAuthState,
 } from "better-auth/api";
-import { parseSetCookieHeader } from "better-auth/cookies";
 import { emailOTP, lastLoginMethod, organization } from "better-auth/plugins";
 import {
   ACCOUNT_EXPORT_TOKEN_PREFIX,
@@ -66,15 +65,16 @@ import type { mcpOAuthPlugins } from "./mcp-oauth.js";
 import { MOBILE_PASSKEY_CODE_PREFIX, mobilePasskeySignIn } from "./mobile-passkey.js";
 import type { OidcConfig } from "./oidc.js";
 import { isCurrentOidcAccount, oidcDiscovery } from "./oidc.js";
-import { passkeyRelyingParty, passkeySignIn } from "./passkey.js";
-import { PHONE_PAIRING_CODE_PREFIX, phonePairing } from "./phone-pairing.js";
-import { signupAdmission } from "./signup/admission.js";
 import {
   hashOperatorResetIdentifier,
   OPERATOR_RESET_REQUEST_PREFIX,
   OPERATOR_RESET_TOKEN_PREFIX,
+  operatorResetAllowed,
 } from "./operator-reset.js";
-import { passkeyRelyingParty } from "./passkey.js";
+import { passkeyRelyingParty, passkeySignIn } from "./passkey.js";
+import { PHONE_PAIRING_CODE_PREFIX, phonePairing } from "./phone-pairing.js";
+import { isRecord, withoutSessionTokens, withSignedSessionToken } from "./session-tokens.js";
+import { signupAdmission } from "./signup/admission.js";
 import type { AppleProviderConfig, GoogleProviderConfig, SocialAuthConfig } from "./social.js";
 import {
   appleUserInfo,
@@ -655,22 +655,16 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
             reset && reset.expiresAt > new Date()
               ? await ctx.context.internalAdapter.findUserById(reset.value)
               : null;
-          if (user && typeof token === "string" && token.startsWith(OPERATOR_RESET_TOKEN_PREFIX)) {
-            if (
-              deactivated(user) ||
-              !user.emailVerified ||
-              env.protectedAdminEmails?.includes(user.email.toLowerCase()) ||
-              (env.directoryProvisioning &&
-                (await prisma.scimSubject.findUnique({
-                  where: { userId: user.id },
-                  select: { userId: true },
-                })))
-            ) {
-              throw new APIError("BAD_REQUEST", {
-                code: "INVALID_TOKEN",
-                message: "Invalid token",
-              });
-            }
+          if (
+            user &&
+            typeof token === "string" &&
+            token.startsWith(OPERATOR_RESET_TOKEN_PREFIX) &&
+            !(await operatorResetAllowed(prisma, user.id, env))
+          ) {
+            throw new APIError("BAD_REQUEST", {
+              code: "INVALID_TOKEN",
+              message: "Invalid token",
+            });
           }
           if (user && !user.emailVerified) await revokeUnprovenCredentials(prisma, user.id);
         }
@@ -1117,66 +1111,6 @@ function replacedSession(
   ctx: { path?: string; context: { session?: { session: AuthSession } | null } } | null,
 ): AuthSession | undefined {
   return ctx?.path === "/change-password" ? ctx.context.session?.session : undefined;
-}
-
-/**
- * A session token is a bearer credential. Session reads describe sessions
- * without handing any of them out; sign-in and sign-up still return the token
- * they just issued. Returns the redacted body, or undefined to keep it.
- */
-function withoutSessionTokens(
-  path: string,
-  returned: unknown,
-): Record<string, unknown> | unknown[] | undefined {
-  if (path === "/list-sessions" && Array.isArray(returned)) {
-    return returned.map(withoutToken);
-  }
-  if (
-    (path === "/get-session" || path === "/update-session") &&
-    isRecord(returned) &&
-    isRecord(returned.session)
-  ) {
-    return { ...returned, session: withoutToken(returned.session) };
-  }
-  return undefined;
-}
-
-/**
- * A sign-in body carries the new session's raw token, which the bearer plugin
- * refuses. Swap in the signed value from the session cookie, so a native client
- * that keeps the body token stores a bearer that works.
- */
-function withSignedSessionToken(
-  context: {
-    newSession: { session: { token: string } } | null;
-    responseHeaders?: Headers;
-    authCookies: { sessionToken: { name: string } };
-  },
-  returned: unknown,
-): Record<string, unknown> | undefined {
-  const token = context.newSession?.session.token;
-  if (!token || !isRecord(returned)) return undefined;
-  const cookie = parseSetCookieHeader(context.responseHeaders?.get("set-cookie") ?? "").get(
-    context.authCookies.sessionToken.name,
-  );
-  if (!cookie?.value || cookie["max-age"] === 0) return undefined;
-  const signed = decodeURIComponent(cookie.value);
-  if (!signed.startsWith(`${token}.`)) return undefined;
-  if (returned.token === token) return { ...returned, token: signed };
-  if (isRecord(returned.session) && returned.session.token === token) {
-    return { ...returned, session: { ...returned.session, token: signed } };
-  }
-  return undefined;
-}
-
-function withoutToken(session: unknown): unknown {
-  if (!isRecord(session)) return session;
-  const { token: _token, ...rest } = session;
-  return rest;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
 }
 
 export interface TrustedOriginsInput {

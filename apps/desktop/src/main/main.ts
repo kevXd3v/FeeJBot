@@ -639,9 +639,7 @@ app.whenReady().then(async () => {
       const options: Electron.MessageBoxOptions = {
         type: "info",
         title: t("Mac app control"),
-        message: readyForRestart
-          ? t("Restart FeeJ to finish setup")
-          : t("Set up Mac app control"),
+        message: readyForRestart ? t("Restart FeeJ to finish setup") : t("Set up Mac app control"),
         detail: readyForRestart
           ? undefined
           : t(

@@ -10,6 +10,7 @@ export function accountAdministration(deps: Parameters<typeof accountLifecycleHo
   const lifecycle = accountLifecycleHooks(deps);
   const status: AccountStatusDeps = {
     prisma,
+    jobs: spaceDeletion.jobs,
     pushTokens,
     devices: deviceSessions,
     events,

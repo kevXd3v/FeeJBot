@@ -24,6 +24,10 @@ vi.mock("../../lib/spaces/organizations", () => ({
   switchOrganization: organizations.switchOrganization,
 }));
 vi.mock("../../lib/query/query", () => ({ useQueryUserId: () => "user-1" }));
+const account = vi.hoisted(() => ({ administrationHref: undefined as "/admin" | undefined }));
+vi.mock("../../lib/use-lab", () => ({
+  useAdministrationHref: () => account.administrationHref,
+}));
 
 let host: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
@@ -31,6 +35,7 @@ beforeEach(() => {
   i18n.load("en", {});
   i18n.activate("en");
   organizations.list = [];
+  account.administrationHref = undefined;
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -91,6 +96,19 @@ function current() {
     .querySelector('[data-testid="app-rail"] [aria-current="page"]')
     ?.getAttribute("aria-label");
 }
+
+it("links admins to administration, even with no workspace app enabled", async () => {
+  await render("/app", WORKSPACE_APPS);
+  expect(host.querySelector('[aria-label="Administration"]')).toBeNull();
+
+  account.administrationHref = "/admin";
+  await render("/app?admin", []);
+  expect(
+    host
+      .querySelector('[data-testid="app-rail"] [aria-label="Administration"]')
+      ?.getAttribute("href"),
+  ).toBe("/admin");
+});
 
 it("marks the section on screen", async () => {
   await render("/app", WORKSPACE_APPS);

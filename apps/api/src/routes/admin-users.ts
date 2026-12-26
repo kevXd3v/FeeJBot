@@ -7,16 +7,17 @@ import {
   revokeAdminUserSessions,
   setAdminUserActive,
 } from "../account/admin-users.js";
-import { isAdmin } from "../auth/admins.js";
+import { adminSelect, canManageAccounts } from "../auth/admins.js";
 import { requireIdentityConfirmation } from "../auth/identity-confirmation.js";
 import type { RouterContext } from "./context.js";
 
 export function adminUsersRoutes({ deps, authed }: RouterContext) {
   const admin = authed.use(async ({ context, next }) => {
-    const adminEmails = deps.env.adminEmails?.filter((email) =>
-      deps.env.accountAdminEmails?.includes(email),
-    );
-    if (!(await isAdmin({ prisma: deps.prisma, env: { adminEmails } }, context.actor.userId)))
+    const user = await deps.prisma.user.findUnique({
+      where: { id: context.actor.userId },
+      select: adminSelect,
+    });
+    if (!canManageAccounts(deps.env, user))
       throw new ClientError("FORBIDDEN", "Account administrators only");
     return next();
   });

@@ -16,7 +16,7 @@ import {
 import type { RouterDeps } from "../router.js";
 import { setAccountActive } from "./account-status.js";
 
-export type AdminUsersDeps = Pick<RouterDeps, "auth" | "prisma" | "accountAdministration" | "env">;
+type AdminUsersDeps = Pick<RouterDeps, "auth" | "prisma" | "accountAdministration" | "env">;
 
 const PAGE_SIZE = 50;
 const USER_FIELDS = {
@@ -24,6 +24,7 @@ const USER_FIELDS = {
   name: true,
   email: true,
   emailVerified: true,
+  serverAdmin: true,
   deactivatedAt: true,
   _count: { select: { scimUsers: true, scimIdentityTombstones: true } },
   scimSubject: { select: { userId: true } },
@@ -35,7 +36,7 @@ function deploymentAdmin(deps: AdminUsersDeps, email: string): boolean {
 }
 
 function managedBy(deps: AdminUsersDeps, row: UserRow): AdminUser["managedBy"] {
-  if (deploymentAdmin(deps, row.email)) return "deployment";
+  if (row.serverAdmin || deploymentAdmin(deps, row.email)) return "deployment";
   if (isMessagingEmail(row.email)) return "messaging";
   if (
     deps.env.directoryProvisioning &&

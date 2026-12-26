@@ -11,15 +11,7 @@ import {
   signupRequiresEmailVerification,
   suggestEmailCorrection,
 } from "@rakazo/core";
-import {
-  BrandMark,
-  Button,
-  Field,
-  FieldGroup,
-  FieldLabel,
-  Input,
-  Label,
-} from "@rakazo/ui-web";
+import { BrandMark, Button, Field, FieldGroup, FieldLabel, Input, Label } from "@rakazo/ui-web";
 import { ChevronLeft } from "lucide-react";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";

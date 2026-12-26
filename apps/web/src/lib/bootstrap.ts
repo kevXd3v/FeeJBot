@@ -9,6 +9,10 @@ import { reopenLastChat } from "./spaces/last-chat";
 
 let labs: readonly LabFeature[] = [];
 let maxUploadSizeBytes = ATTACHMENT_MAX_BYTES;
+let administration: Me["administration"];
+export function getAdministration() {
+  return administration;
+}
 export function getMaxUploadSizeBytes() {
   return maxUploadSizeBytes;
 }
@@ -144,5 +148,6 @@ function applyCapabilities(bootstrap: AppBootstrap): AppBootstrap {
 export function applyAccountCapabilities(me: Me) {
   labs = parseLabs(me.labs);
   maxUploadSizeBytes = attachmentMaxBytes(me);
+  administration = me.administration;
   for (const listener of capabilityListeners) listener();
 }

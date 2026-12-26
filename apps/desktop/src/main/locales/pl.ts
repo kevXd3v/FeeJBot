@@ -172,8 +172,7 @@ export const PL_MESSAGES: Record<string, string> = {
   "Invalid custom headers": "Nieprawidłowe nagłówki niestandardowe",
   "That address redirects elsewhere. Enter the final FeeJ server address.":
     "Ten adres przekierowuje w inne miejsce. Wpisz docelowy adres serwera FeeJ.",
-  "That address did not respond like a FeeJ server.":
-    "Ten adres nie odpowiedział jak serwer FeeJ.",
+  "That address did not respond like a FeeJ server.": "Ten adres nie odpowiedział jak serwer FeeJ.",
   "The server answered with HTTP {status}.": "Serwer odpowiedział kodem HTTP {status}.",
   "Timed out reaching that address.": "Przekroczono czas oczekiwania na połączenie z tym adresem.",
   "Nothing is listening at that address yet.": "Pod tym adresem nie działa jeszcze żadna usługa.",

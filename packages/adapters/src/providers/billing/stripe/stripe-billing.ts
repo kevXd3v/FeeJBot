@@ -400,9 +400,7 @@ export class StripeBillingProvider implements BillingProvider {
         ? `${BYOK_PRICE_KEY_PREFIX}${period}_${amountCents}`
         : `${BYOK_PRICE_KEY_PREFIX}${tier}_${period}_${amountCents}`,
       amountCents,
-      tier === "standard"
-        ? "FeeJ own-key plan"
-        : `FeeJ own-key plan (${BYOK_TIERS[tier].name})`,
+      tier === "standard" ? "FeeJ own-key plan" : `FeeJ own-key plan (${BYOK_TIERS[tier].name})`,
       interval,
     );
   }

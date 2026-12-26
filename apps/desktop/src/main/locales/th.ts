@@ -141,8 +141,7 @@ export const TH_MESSAGES: Record<string, string> = {
   "Could not start the local stack. Try again.": "เริ่มสแตกในเครื่องไม่สำเร็จ ลองอีกครั้ง",
   "Could not run the connection check. Try again.": "ตรวจสอบการเชื่อมต่อไม่สำเร็จ ลองอีกครั้ง",
   "Setup bridge unavailable.": "ใช้งานบริดจ์สำหรับการตั้งค่าไม่ได้",
-  "Setup could not start. Quit FeeJ and try again.":
-    "เริ่มการตั้งค่าไม่สำเร็จ ออกจาก FeeJ แล้วลองอีกครั้ง",
+  "Setup could not start. Quit FeeJ and try again.": "เริ่มการตั้งค่าไม่สำเร็จ ออกจาก FeeJ แล้วลองอีกครั้ง",
   "Enter a server address.": "กรอกที่อยู่เซิร์ฟเวอร์",
   "Enter a valid http:// or https:// address.": "กรอกที่อยู่ http:// หรือ https:// ที่ถูกต้อง",
   "Enter a valid server address. Public servers require HTTPS; a new local instance must use localhost.":

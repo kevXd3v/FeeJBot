@@ -11,6 +11,7 @@ import {
   Field,
   FieldLabel,
   Input,
+  SectionHeading,
 } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, Ellipsis, Plus } from "lucide-react";
@@ -49,9 +50,9 @@ function AdminUsers() {
         >
           <ChevronLeft className="rtl:rotate-180" />
         </Link>
-        <h1 className="font-medium">
+        <SectionHeading as="h2">
           <Trans>Users</Trans>
-        </h1>
+        </SectionHeading>
       </header>
       <main className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-3xl space-y-4 px-4 py-6">
