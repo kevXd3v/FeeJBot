@@ -174,10 +174,8 @@ export function BotExportPicker({
   const importing = importBots.pending;
   const sendable = picked.filter(({ content }) => content.length <= GROK_BOT_EXPORT_MAX_LENGTH);
   const tooMuch =
-    rakazo &&
-    (sendable.length > AGENT_IMPORT_MAX_BATCH ||
-      sendable.reduce((sum, { content }) => sum + content.length, 0) >
-        AGENT_IMPORT_MAX_TOTAL_LENGTH);
+    sendable.length > AGENT_IMPORT_MAX_BATCH ||
+    sendable.reduce((sum, { content }) => sum + content.length, 0) > AGENT_IMPORT_MAX_TOTAL_LENGTH;
   const canImport = sendable.length > 0 || pickedGroups.length > 0;
 
   function importPicked() {

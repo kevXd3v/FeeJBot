@@ -45,8 +45,14 @@ import {
   rakazoExportErrorText,
   rakazoImportErrorText,
 } from "@rakazo/i18n/agent-import-errors";
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { readAgentDocument } from "../../../lib/bots/agent-document";
+import {
+  DEFAULT_RAKAZO_EXPORT_MAX_BYTES,
+  readLargeBotExport,
+} from "../../../lib/bots/large-bot-export";
+import { useSpaceQueries } from "../../../lib/query/query";
 import { useSpaceRpc } from "../../../lib/query/space-rpc";
 import { errorText } from "../../../lib/query/user-error";
 
@@ -110,6 +116,9 @@ function exportedBot(id: string, file: string, exported: RakazoBotImport): Expor
 export function useAgentImportSource() {
   const { t } = useLingui();
   const rpc = useSpaceRpc();
+  const { data: me } = useQuery(useSpaceQueries().me.queryOptions());
+  const exportMaxBytes = me?.botExportMaxFileBytes ?? DEFAULT_RAKAZO_EXPORT_MAX_BYTES;
+  const exportRead = useRef<AbortController | null>(null);
   const [files, setFiles] = useState<AgentImportFile[]>([]);
   const [source, setSource] = useState<AgentImportReader | null>(null);
   const [sourceFiles, setSourceFiles] = useState<{ path: string; home: string; content: string }[]>(
@@ -337,6 +346,7 @@ export function useAgentImportSource() {
   useEffect(
     () => () => {
       ++latestRead.current;
+      exportRead.current?.abort();
     },
     [],
   );
@@ -414,6 +424,7 @@ export function useAgentImportSource() {
     file: File,
     alone: boolean,
     budget: { bytes: number },
+    signal: AbortSignal,
   ): Promise<ExportedBot[]> {
     // A file never read is only told apart by what the browser says about it.
     let id = [file.name, file.size, file.lastModified].join("\n");
@@ -436,8 +447,23 @@ export function useAgentImportSource() {
           }
         });
       }
-      if (file.size > RAKAZO_EXPORT_MAX_BYTES) throw new GrokBotExportError("too_large");
+      if (file.size > exportMaxBytes) {
+        const limit = exportMaxBytes / (1024 * 1024);
+        return [
+          {
+            id,
+            name: file.name,
+            content: "",
+            refusal: t`This file exceeds the ${limit} MiB limit.`,
+          },
+        ];
+      }
       spendRakazoReadBudget(budget, file.size);
+      // A large export is parsed off the page, so it never blocks the other files.
+      if (file.size > RAKAZO_EXPORT_MAX_BYTES) {
+        const large = await readLargeBotExport(file, signal);
+        return [exportedBot(large.id, file.name, large.exported)];
+      }
       const text = await file.text();
       // Known by its name and whole text, so choosing it again keeps its import key.
       id = `${file.name}\n${textHash(text)}`;
@@ -473,14 +499,16 @@ export function useAgentImportSource() {
     // A file too large on its own is listed as refused, so only the others share one budget.
     const readable = chosen.filter(
       (file) =>
-        file.size <=
-        (file.name.toLowerCase().endsWith(".zip") ? archiveBytes : RAKAZO_EXPORT_MAX_BYTES),
+        file.size <= (file.name.toLowerCase().endsWith(".zip") ? archiveBytes : exportMaxBytes),
     );
     if (readable.reduce((sum, file) => sum + file.size, 0) > archiveBytes) {
       setError(t`These files are too large to import.`);
       setBusy(false);
       return;
     }
+    exportRead.current?.abort();
+    const attempt = new AbortController();
+    exportRead.current = attempt;
     setBusy(true);
     try {
       // One file at a time, so parsing a large export never blocks the page for all of them.
@@ -488,7 +516,7 @@ export function useAgentImportSource() {
       const occurrences = new Map<string, number>();
       const budget = { bytes: archiveBytes };
       for (const file of chosen) {
-        const found = await readRakazoFile(file, chosen.length === 1, budget);
+        const found = await readRakazoFile(file, chosen.length === 1, budget, attempt.signal);
         if (read !== latestRead.current) return;
         for (const bot of found) {
           const occurrence = occurrences.get(bot.id) ?? 0;
@@ -509,6 +537,8 @@ export function useAgentImportSource() {
         err instanceof GrokBotExportError ? rakazoExportErrorText(err.code) : readError(err),
       );
       setBusy(false);
+    } finally {
+      if (exportRead.current === attempt) exportRead.current = null;
     }
   }
 
@@ -568,6 +598,7 @@ export function useAgentImportSource() {
   /** Stops a read in progress; the Bots an export listed stay. */
   function cancelRead() {
     ++latestRead.current;
+    exportRead.current?.abort();
     setBusy(false);
   }
 

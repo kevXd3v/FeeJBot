@@ -224,6 +224,7 @@ export interface RouterDeps {
     desktopPushEnabled?: boolean;
     phoneCallRingSeconds?: number;
     maxUploadSizeBytes?: number;
+    adminBotExportMaxFileBytes?: number;
     maxAttachmentsPerMessage?: number;
     maxApiKeysPerAccount?: number;
     apiKeyRequestsPerMinute?: number;
@@ -322,6 +323,7 @@ export function routerEnv(env: AppEnv): RouterDeps["env"] {
     directoryProvisioning: Boolean(env.scimBearerToken),
     creditCodes: env.creditCodes,
     maxUploadSizeBytes: env.maxUploadSizeBytes,
+    adminBotExportMaxFileBytes: env.adminBotExportMaxFileBytes,
     maxAttachmentsPerMessage: env.maxAttachmentsPerMessage,
     maxApiKeysPerAccount: env.maxApiKeysPerAccount,
     apiKeyRequestsPerMinute: env.apiKeyRequestsPerMinute,

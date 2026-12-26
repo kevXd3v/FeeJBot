@@ -31,6 +31,7 @@ import type { OidcConfig, SocialAuthConfig } from "@rakazo/auth";
 import { API_KEY_RATE_LIMIT, oidcAuthorizationParams, socialAuthFromFields } from "@rakazo/auth";
 import type { LabFeature, MinimumClientBuilds, NavLink } from "@rakazo/contracts";
 import {
+  AGENT_IMPORT_MAX_RAW_EXPORT_BYTES,
   isPrivateNetworkHost,
   parseMinimumClientBuilds,
   parseNavLinks,
@@ -130,6 +131,7 @@ export interface AppEnv extends MessagingEnvironmentValues {
   phoneCallRingSeconds: number;
   phoneCallCooldownMinutes: number;
   maxUploadSizeBytes: number;
+  adminBotExportMaxFileBytes?: number;
   /** What one computer save may copy; the worker reads the same setting. */
   workspaceSaveLimits: WorkspaceExportLimits;
   maxAttachmentsPerMessage: number;
@@ -437,6 +439,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     creditCodes: parseCreditCodes(source.CREDIT_CODES),
     ...phoneCallSettings(source),
     maxUploadSizeBytes: uploadSizeFromEnv(source),
+    adminBotExportMaxFileBytes: adminBotExportLimit(source.RAKAZO_ADMIN_BOT_EXPORT_MAX_MB),
     workspaceSaveLimits: workspaceSaveLimits(source),
     maxAttachmentsPerMessage: attachmentCountFromEnv(source),
     maxApiKeysPerAccount: positiveIntFromEnv(
@@ -633,6 +636,15 @@ function updaterUrlFromEnv(raw: string | undefined): string | undefined {
     throw new Error("RAKAZO_UPDATER_URL must be an http:// or https:// URL.");
   }
   return value.replace(/\/+$/, "");
+}
+
+function adminBotExportLimit(value: string | undefined): number | undefined {
+  const raw = optional(value);
+  if (!raw) return undefined;
+  const bytes = Number(raw) * 1024 * 1024;
+  if (!/^[1-9][0-9]{0,2}$/.test(raw) || bytes > AGENT_IMPORT_MAX_RAW_EXPORT_BYTES)
+    throw new Error("RAKAZO_ADMIN_BOT_EXPORT_MAX_MB must be an integer from 1 to 200 MiB");
+  return bytes;
 }
 
 function optional(value: string | undefined): string | undefined {

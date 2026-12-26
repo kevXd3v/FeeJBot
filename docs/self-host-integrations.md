@@ -196,6 +196,11 @@ Composio's own MCP server is offered only while Composio is not set up as this s
 integration provider, and an offered server is hidden when the connected-app catalog already has
 the same app.
 
+Some providers advertise dynamic registration but refuse public clients for a particular web
+callback. For example, Buffer can return `invalid_client_metadata` with `Invalid public MCP
+client registration request`. Use a [Buffer App Client](https://developers.buffer.com/guides/building-apps)
+with the exact FeeJ callback, or a provider-documented alternative. Finish sign-in in the browser.
+
 Other providers register clients themselves but only for redirect addresses they know, plus the
 loopback addresses desktop apps use, and refuse `<your web origin>/mcp/oauth/callback` with
 `invalid_redirect_uri`. Connect those from the desktop app: it signs in on a loopback address
@@ -295,6 +300,10 @@ The API reads the Cursor and xAI plugin registries from GitHub when it starts, a
 someone browses plugins. Set `PLUGIN_REGISTRIES_ENABLED=false` on the API to stop both. Their
 plugins leave the list; built-in skill packs and approved submissions stay. Previewing or
 importing a plugin hosted on GitHub still contacts GitHub.
+
+Large plugins can show a partial preview. The preview lists components skipped to stay within
+its file budget; a skill missing a companion is not installed. To import one omitted skill,
+paste the GitHub URL for its folder containing `SKILL.md` instead of the whole repository.
 
 A call on a shared mailbox is refused when the Outlook sign-in does not request the matching
 `.Shared` permission, and a connection made through Composio's default Outlook setup has been seen

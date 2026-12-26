@@ -16,7 +16,8 @@ Pick **OpenClaw** or **Hermes**, then choose either:
 - **Choose backup**: a `.zip` or `.tar.gz` backup of that folder.
 
 The folder or backup is read on your device. Only the files the import uses are sent, and
-`.env` and `auth.json` are read only if you tick **Include API keys**.
+`.env` and `auth.json` are read only if you tick **Include API keys**. If a backup is too large, try
+**Choose folder** and select the agent's home without unrelated downloads or caches.
 
 ## From Grok Bot
 
@@ -71,8 +72,9 @@ next to **Bots**: tick the bots, or a group to tick all of its bots, and you get
 each bot's export file in it. A bot that is too large for Import an agent to take, or that cannot
 be exported, is named instead and nothing downloads.
 
-1. Pick **Rakazo** and choose **Choose bot exports** for one or more export files (up to 16 MiB each)
-   or `.zip` files of them. Each export in a `.zip` is its own bot. Other files in it are skipped,
+1. Pick **Rakazo** and choose **Choose bot exports** for one or more export files (up to 64 MiB
+   each by default; a deployment may set `RAKAZO_ADMIN_BOT_EXPORT_MAX_MB=200` on the API so
+   verified deployment admins can choose a file up to 200 MiB), or `.zip` files of them. Each export in a `.zip` is its own bot. Other files in it are skipped,
    except a file named like an export (`…-export.json`) that is too large or cannot be read, which
    is listed with why. One import takes up to 100 bots and about 4 million characters, so for a
    large `.zip` untick some bots and import the rest after.

@@ -10,15 +10,18 @@ import { AGENT_IMPORT_MAX_FILES } from "./agent-import-limits.js";
 import { AgentImportStatusSchema } from "./agent-import-setup.js";
 
 export { AGENT_IMPORT_MAX_FILES } from "./agent-import-limits.js";
-export const AGENT_IMPORT_MAX_FILE_LENGTH = 100_000;
+/** Ceiling for a larger on-device export read; not an HTTP upload allowance. */
+export const AGENT_IMPORT_MAX_RAW_EXPORT_BYTES = 200 * 1024 * 1024;
+// A single Markdown or settings file still fits the archive reader's 1 MiB byte budget.
+export const AGENT_IMPORT_MAX_FILE_LENGTH = 250_000;
 export const AGENT_IMPORT_MAX_WORKSPACE_FILES = 50;
 export const AGENT_IMPORT_MAX_WORKSPACE_FILE_BYTES = AGENT_IMPORT_MAX_FILE_LENGTH;
 export const AGENT_IMPORT_MAX_TOTAL_LENGTH = 4_000_000;
 export const AGENT_IMPORT_MAX_PATH_LENGTH = 300;
 /** The one path a Grok Bot import sends: the chosen Bot's export, rewritten as JSON. */
 export const GROK_BOT_EXPORT_PATH = "grok-bot-export.json";
-/** A Bot with many full-text skills writes more than one Markdown file may hold. */
-export const GROK_BOT_EXPORT_MAX_LENGTH = 1_000_000;
+/** A single structured bot export can use the whole import budget, like a batch. */
+export const GROK_BOT_EXPORT_MAX_LENGTH = AGENT_IMPORT_MAX_TOTAL_LENGTH;
 /** The one path a FeeJ bot import sends: the chosen export, without what stays behind. */
 export const RAKAZO_BOT_EXPORT_PATH = "rakazo-bot-export.json";
 export const RAKAZO_EXPORT_MAX_BYTES = 16 * 1024 * 1024;

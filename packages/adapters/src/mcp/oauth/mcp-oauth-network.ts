@@ -112,7 +112,7 @@ export function oauthFetch(
           rejection = next;
           lastFailedRequest.registrationUnavailable =
             next.code === "invalid_client_metadata" &&
-            /^dynamic (?:client )?registration is not available for this client\.?$/i.test(
+            /^(?:dynamic (?:client )?registration is not available for this client|invalid public mcp client registration request)\.?$/i.test(
               next.description.trim(),
             );
         }

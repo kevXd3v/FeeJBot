@@ -3,6 +3,7 @@ import { BotSectionSchema, ListedBotSchema } from "../bots/bot.js";
 import { BotAvatarSetSchema } from "../bots/bot-avatar.js";
 import { NavLinkSchema } from "../clients/nav-links.js";
 import { Id } from "../ids.js";
+import { AGENT_IMPORT_MAX_RAW_EXPORT_BYTES } from "../integrations/agent-import.js";
 import { LabFeatureSchema } from "../labs.js";
 import { RoutineSchema } from "../routines/routine.js";
 import { GroupSchema } from "../spaces/groups.js";
@@ -23,6 +24,13 @@ export const MeSchema = z.object({
   /** The public origin outside services post webhooks to, when the deployment publishes one. */
   inboundOrigin: z.string().optional(),
   maxUploadSizeBytes: z.number().int().positive().optional(),
+  /** Optional on-device bot export read limit; unrelated to attachment uploads. */
+  botExportMaxFileBytes: z
+    .number()
+    .int()
+    .positive()
+    .max(AGENT_IMPORT_MAX_RAW_EXPORT_BYTES)
+    .optional(),
   maxAttachmentsPerMessage: z.number().int().positive().optional(),
   /** Labs features this account turned on. Absent from servers that predate Labs. */
   labs: AccountLabsSchema,

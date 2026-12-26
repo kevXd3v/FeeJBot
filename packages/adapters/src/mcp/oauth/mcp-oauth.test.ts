@@ -1985,7 +1985,7 @@ describe("MCP OAuth", () => {
       if (started.status !== "authorization_required") throw new Error("OAuth was not requested");
       const authorizationUrl = new URL(started.authorizationUrl);
 
-      expect(registration).toMatchObject({ client_name: "Rakazo", application_type: "native" });
+      expect(registration).toMatchObject({ client_name: "FeeJ", application_type: "native" });
       expect(authorizationUrl.origin).toBe("https://auth.example.test");
       expect(authorizationUrl.searchParams.get("client_id")).toBe("registered-client-id");
       expect(authorizationUrl.searchParams.get("code_challenge_method")).toBe("S256");
@@ -2146,7 +2146,7 @@ describe("MCP OAuth", () => {
       ephemeral: true,
     });
 
-    expect(registration).toMatchObject({ client_name: "Rakazo" });
+    expect(registration).toMatchObject({ client_name: "FeeJ" });
     expect(registration).not.toHaveProperty("token_endpoint_auth_method");
     expect(new URL(started.authorizationUrl).searchParams.get("client_id")).toBe(
       "confidential-client-id",
@@ -2542,37 +2542,38 @@ describe("MCP OAuth", () => {
     expect(error).toBeInstanceOf(McpOAuthClientRequiredError);
   });
 
-  it.each(["https://self.example.test", "https://hosted.example.test"])(
-    "offers client setup when mobile registration is unavailable at %s",
-    async (origin) => {
-      const callback = new URL("/mcp/oauth/callback", origin).href;
-      let body: unknown;
-      const error = await rejectedOAuthBegin(
-        async (request) => {
-          body = await request.json();
-          return Response.json(
-            {
-              error: "invalid_client_metadata",
-              error_description: "Dynamic registration is not available for this client.",
-            },
-            { status: 400 },
-          );
-        },
-        undefined,
-        undefined,
-        callback,
-      );
-      expect(error).toMatchObject({
-        code: MCP_OAUTH_CLIENT_REQUIRED,
-        authorizationServer: "https://auth.example.test",
-      });
-      expect(body).toMatchObject({
-        redirect_uris: [callback],
-        grant_types: ["authorization_code"],
-        application_type: "web",
-      });
-    },
-  );
+  it.each([
+    ["https://self.example.test", "Dynamic registration is not available for this client."],
+    ["https://hosted.example.test", "Dynamic registration is not available for this client."],
+    ["https://self.example.test", "Invalid public MCP client registration request"],
+  ])("offers client setup when registration is refused at %s", async (origin, description) => {
+    const callback = new URL("/mcp/oauth/callback", origin).href;
+    let body: unknown;
+    const error = await rejectedOAuthBegin(
+      async (request) => {
+        body = await request.json();
+        return Response.json(
+          {
+            error: "invalid_client_metadata",
+            error_description: description,
+          },
+          { status: 400 },
+        );
+      },
+      undefined,
+      undefined,
+      callback,
+    );
+    expect(error).toMatchObject({
+      code: MCP_OAUTH_CLIENT_REQUIRED,
+      authorizationServer: "https://auth.example.test",
+    });
+    expect(body).toMatchObject({
+      redirect_uris: [callback],
+      grant_types: ["authorization_code"],
+      application_type: "web",
+    });
+  });
 
   it("keeps a forbidden redirect address a refusal rather than asking for a client", async () => {
     const error = await rejectedOAuthBegin(() =>

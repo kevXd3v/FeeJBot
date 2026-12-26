@@ -83,6 +83,9 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
     phoneCallsEnabled: deps.env.phoneCallsEnabled === true,
     navLinks: deps.env.navLinks ?? [],
     maxUploadSizeBytes: attachmentMaxBytes(deps.env),
+    ...(admin && deps.env.adminBotExportMaxFileBytes
+      ? { botExportMaxFileBytes: deps.env.adminBotExportMaxFileBytes }
+      : {}),
     maxAttachmentsPerMessage: attachmentMaxCount(deps.env),
     userId: actor.userId,
     email: user.email,
