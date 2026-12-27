@@ -2,16 +2,27 @@ import { randomUUID } from "node:crypto";
 import type { AdapterContext, ComputerRef, SandboxProvider } from "@rakazo/adapter-kit";
 import { createAdapterContext } from "@rakazo/adapter-kit";
 import type { ComputerNetwork } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
+import {
+  ClientError,
+  COMPUTER_NETWORK_LIMIT_ERROR,
+  COMPUTER_NETWORK_UNSUPPORTED_ERROR,
+} from "@rakazo/core";
 import type { Computer, PrismaClient } from "@rakazo/db";
 import { runAsSystem, userRestrictions } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { sandboxKindCapabilities } from "./sandbox/sandbox-kind-capabilities.js";
 
-export class ComputerNetworkUnsupportedError extends Error {
+/** A refusal, not a failed machine: starting the computer again cannot help. */
+export class ComputerNetworkLimitError extends ClientError {
+  constructor(message: string) {
+    super("FORBIDDEN", message);
+    this.name = "ComputerNetworkLimitError";
+  }
+}
+
+export class ComputerNetworkUnsupportedError extends ComputerNetworkLimitError {
   constructor() {
-    super("An administrator limited this account's network, which this computer cannot enforce.");
-    this.name = "ComputerNetworkUnsupportedError";
+    super(COMPUTER_NETWORK_UNSUPPORTED_ERROR);
   }
 }
 
@@ -31,10 +42,7 @@ export async function assertComputerWithinNetworkLimit(
   if (person.computerNetwork === "open") return;
   const owner = await userRestrictions(prisma, ownerId);
   if (REACH[owner.computerNetwork] > REACH[person.computerNetwork])
-    throw new ClientError(
-      "FORBIDDEN",
-      "An administrator limited your internet access, so you can't use another person's computer. Use a bot with your own.",
-    );
+    throw new ComputerNetworkLimitError(COMPUTER_NETWORK_LIMIT_ERROR);
 }
 
 /** The stored computer, once the person working on it may use its network. */

@@ -65,6 +65,14 @@ export const MODEL_UNPRICED_FOR_CREDITS_ERROR =
 /** An operator-set usage ceiling; buying credits does not lift it. */
 export const MODEL_CREDIT_CAP_REACHED_ERROR = "Usage limit reached. Contact support to continue.";
 
+/** An administrator's network limit keeps a person off a computer that reaches further. */
+export const COMPUTER_NETWORK_LIMIT_ERROR =
+  "ผู้ดูแลระบบจำกัดอินเทอร์เน็ตของบัญชีนี้ จึงใช้คอมพิวเตอร์ของคนอื่นไม่ได้ กรุณาใช้บอตที่มีคอมพิวเตอร์ของคุณเอง / An administrator limited your internet access, so you can't use another person's computer. Use a bot with your own.";
+
+/** The account's network limit cannot be enforced where its computer would run. */
+export const COMPUTER_NETWORK_UNSUPPORTED_ERROR =
+  "ผู้ดูแลระบบจำกัดอินเทอร์เน็ตของบัญชีนี้ แต่คอมพิวเตอร์นี้บังคับใช้ไม่ได้ / An administrator limited this account's network, which this computer cannot enforce.";
+
 /** The daily limit an administrator set for this person. In both languages: a run keeps one text. */
 export const DAILY_USAGE_LIMIT_ERROR =
   "คุณใช้งานครบตามที่กำหนดต่อวันแล้ว ใช้งานได้อีกครั้งหลัง 00:00 น. (เวลาไทย) / Daily usage limit reached. It resets at 00:00 Bangkok time.";
@@ -165,6 +173,8 @@ const APP_RUN_ERRORS = new Set([
   MODEL_ACCESS_REQUIRED_RUN_ERROR,
   MODEL_CREDIT_CAP_REACHED_ERROR,
   DAILY_USAGE_LIMIT_ERROR,
+  COMPUTER_NETWORK_LIMIT_ERROR,
+  COMPUTER_NETWORK_UNSUPPORTED_ERROR,
   COMPUTER_RATE_LIMIT_ERROR,
   COMPUTER_PROVIDER_UNAVAILABLE_ERROR,
   COMPUTER_OWN_ACCOUNT_ERROR,
