@@ -5,7 +5,7 @@ import type { Prisma, PrismaClient } from "../database/client.js";
 import { runAsSystem } from "../database/row-security.js";
 
 /** What an account administrator allows one person. No row means no limits. */
-export type UserRestrictions = {
+type UserRestrictions = {
   dailyTokenLimit: number | null;
   computerNetwork: ComputerNetwork;
 };
@@ -14,7 +14,7 @@ const DAY_MS = 86_400_000;
 // The daily limit resets at 00:00 in Asia/Bangkok, which has no daylight saving time.
 const BANGKOK_OFFSET_MS = 7 * 3_600_000;
 
-export class DailyUsageLimitError extends ClientError {
+class DailyUsageLimitError extends ClientError {
   constructor() {
     super("FORBIDDEN", DAILY_USAGE_LIMIT_ERROR, "DAILY_USAGE_LIMIT");
     this.name = "DailyUsageLimitError";

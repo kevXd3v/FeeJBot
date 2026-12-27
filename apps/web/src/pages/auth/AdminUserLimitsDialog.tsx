@@ -33,7 +33,7 @@ export function AdminUserLimitsDialog({ user, onClose }: { user: AdminUser; onCl
   const { withIdentityConfirmation, identityDialog } = useIdentityConfirmation();
   const [tokens, setTokens] = useState(user.limits.dailyTokenLimit?.toString() ?? "");
   const [network, setNetwork] = useState<ComputerNetwork>(user.limits.computerNetwork);
-  const [pending, setPending] = useState(0);
+  const [unchanged, setUnchanged] = useState(0);
   const tokensId = useId();
   const networkId = useId();
   const networks: { value: ComputerNetwork; label: string }[] = [
@@ -53,7 +53,7 @@ export function AdminUserLimitsDialog({ user, onClose }: { user: AdminUser; onCl
     stale: [queries.adminUsers.list.key()],
     onSaved: (result) => {
       if (result.pending > 0) {
-        setPending(result.pending);
+        setUnchanged(result.pending);
         return;
       }
       toast.success(t`Saved`);
@@ -129,7 +129,7 @@ export function AdminUserLimitsDialog({ user, onClose }: { user: AdminUser; onCl
             </FieldGroup>
             {save.error ? (
               <Notice tone="error">{errorText(save.error, t`Could not save the limits`)}</Notice>
-            ) : pending > 0 ? (
+            ) : unchanged > 0 ? (
               <Notice tone="error">
                 <Trans>
                   Saved, but a running computer could not be changed yet. Save again to retry.

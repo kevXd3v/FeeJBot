@@ -145,7 +145,9 @@ without stopping a running one; its open connections drop.
 
 Tools that run on the server, such as web search and connectors, do not use the computer's
 network and are not affected. A limited account cannot start a computer on another provider.
-In a shared Space, bots use the Space owner's computer and so the owner's limit.
+In a shared Space, bots use the Space owner's computer, which follows the owner's limit. A
+person held to a narrower one cannot start, run or control that computer. They can still use
+bots whose computer is their own.
 
 ### Opening egress
 

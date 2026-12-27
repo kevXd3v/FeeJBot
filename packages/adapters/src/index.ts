@@ -61,7 +61,10 @@ export * from "./computers/computer-disk.js";
 export * from "./computers/computer-execution-lease.js";
 export * from "./computers/computer-idle.js";
 export * from "./computers/computer-lifecycle.js";
-export { moveUserComputers } from "./computers/computer-network.js";
+export {
+  assertComputerWithinNetworkLimit,
+  moveUserComputers,
+} from "./computers/computer-network.js";
 export type {
   ComputerProviderDefinition,
   SandboxProviderOptions,

@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 import type { AdapterContext, ComputerRef, SandboxProvider } from "@rakazo/adapter-kit";
 import { createAdapterContext } from "@rakazo/adapter-kit";
 import type { ComputerNetwork } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
+import { ClientError } from "@rakazo/core";
+import type { Computer, PrismaClient } from "@rakazo/db";
 import { runAsSystem, userRestrictions } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { sandboxKindCapabilities } from "./sandbox/sandbox-kind-capabilities.js";
@@ -12,6 +13,39 @@ export class ComputerNetworkUnsupportedError extends Error {
     super("An administrator limited this account's network, which this computer cannot enforce.");
     this.name = "ComputerNetworkUnsupportedError";
   }
+}
+
+const REACH: Record<ComputerNetwork, number> = { offline: 0, isolated: 1, open: 2 };
+
+/**
+ * A shared Space's bots use its owner's computer, whose network follows the owner. A person held
+ * to a narrower one may not work through it, or the limit would end at the next shared Space.
+ */
+export async function assertComputerWithinNetworkLimit(
+  prisma: PrismaClient,
+  ownerId: string,
+  personId: string,
+): Promise<void> {
+  if (ownerId === personId) return;
+  const person = await userRestrictions(prisma, personId);
+  if (person.computerNetwork === "open") return;
+  const owner = await userRestrictions(prisma, ownerId);
+  if (REACH[owner.computerNetwork] > REACH[person.computerNetwork])
+    throw new ClientError(
+      "FORBIDDEN",
+      "An administrator limited your internet access, so you can't use another person's computer. Use a bot with your own.",
+    );
+}
+
+/** The stored computer, once the person working on it may use its network. */
+export async function computerWithinNetworkLimit(
+  prisma: PrismaClient,
+  id: string,
+  personId: string,
+): Promise<Computer> {
+  const computer = await prisma.computer.findUniqueOrThrow({ where: { id } });
+  await assertComputerWithinNetworkLimit(prisma, computer.userId, personId);
+  return computer;
 }
 
 /** Where a computer may connect: what an administrator allows the person who owns it. */

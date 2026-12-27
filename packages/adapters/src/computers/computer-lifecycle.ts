@@ -41,7 +41,7 @@ import {
   isLiveSuspending,
   keepBootClaim,
 } from "./computer-execution-lease.js";
-import { provisionOnAllowedNetwork } from "./computer-network.js";
+import { computerWithinNetworkLimit, provisionOnAllowedNetwork } from "./computer-network.js";
 import {
   ComputerRecoveryRequiredError,
   damageRecovery,
@@ -162,7 +162,7 @@ export async function provisionComputer(
       durationMs: Math.round(performance.now() - started),
       ...timings,
     });
-  let existing = await deps.prisma.computer.findUniqueOrThrow({ where: { id: computerId } });
+  let existing = await computerWithinNetworkLimit(deps.prisma, computerId, context.userId);
   // A refusal reaches the bot only as "Computer is busy", so the cause is logged here.
   const busy = (reason: string) => {
     log.warn("computer.busy", {
