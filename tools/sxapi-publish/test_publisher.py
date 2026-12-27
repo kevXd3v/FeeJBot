@@ -64,6 +64,20 @@ class PublisherTests(unittest.TestCase):
             self.assertEqual(out.status, "held")
             self.assertFalse(self.posts)
 
+    def test_protected_markets_cannot_bypass_pre_publish_check(self):
+        for market, code in [(72, "DOW-JONES-EXTRA"), (74, "DOW-JONES-TV")]:
+            draw = dict(DRAW, source_lottery_type_id=market, lottery_code=code)
+            def timeout():
+                raise TimeoutError()
+            for provider in (None, timeout, lambda: snapshot(source_lottery_type_id=market, draw_date="2026-12-26"),
+                             lambda: snapshot(source_lottery_type_id=market, result_present=None),
+                             lambda: snapshot(source_lottery_type_id=market, checked_at=(NOW-timedelta(seconds=11)).isoformat())):
+                with self.subTest(market=market, provider=provider):
+                    out = publish_once(draw=draw, code=code, fields=FIELDS, now=NOW, read_events=lambda: [],
+                                       read_snapshot=provider, publish=self.post)
+                    self.assertEqual(out.status, "held")
+                    self.assertFalse(self.posts)
+
     def test_74_clear_posts_once_and_matching_retry_is_read_only(self):
         draw = dict(DRAW, source_lottery_type_id=74, lottery_code="DOW-JONES-TV")
         self.chain = []

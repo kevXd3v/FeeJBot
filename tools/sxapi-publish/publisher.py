@@ -13,7 +13,7 @@ import json
 from typing import Any, Callable, Mapping, Sequence
 from uuid import NAMESPACE_URL, uuid5
 
-from round_guard import GuardRejected, check
+from round_guard import GuardRejected, PROTECTED_MARKETS, check
 
 
 @dataclass(frozen=True)
@@ -73,7 +73,9 @@ def publish_once(
         if same_id or same_payload or events:
             return Outcome("held", "draw already has a result or conflicting event")
 
-    if read_snapshot is not None:
+    if market_id in PROTECTED_MARKETS:
+        if read_snapshot is None:
+            return Outcome("held", "settlement snapshot unavailable")
         try:
             snapshot = read_snapshot()
             check(
@@ -87,6 +89,8 @@ def publish_once(
             )
         except GuardRejected as exc:
             return Outcome("held", str(exc))
+        except (TimeoutError, OSError, ValueError):
+            return Outcome("held", "settlement snapshot unavailable")
 
     body = {
         "source_draw_id": draw_id,

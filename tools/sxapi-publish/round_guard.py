@@ -5,10 +5,11 @@ settlement snapshot, so this module cannot publish, settle, or change balances.
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Any, Mapping
 
-PROTECTED_MARKETS = frozenset({72, 74})
+MARKET_CODES = {72: "DOW-JONES-EXTRA", 74: "DOW-JONES-TV"}
+PROTECTED_MARKETS = frozenset(MARKET_CODES)
 SAFE_STATE = "clear"
 MAX_SNAPSHOT_AGE_SECONDS = 10
 
@@ -47,7 +48,11 @@ def check(
     """
     if market_id not in PROTECTED_MARKETS:
         return
-    if not isinstance(draw_id, int) or draw_id <= 0:
+    if draw_code != MARKET_CODES[market_id]:
+        raise GuardRejected("market code mismatch")
+    if date.fromisoformat(draw_date).isoformat() != draw_date:
+        raise GuardRejected("invalid business date")
+    if type(draw_id) is not int or draw_id <= 0:
         raise GuardRejected("invalid draw id")
     if draw.get("source_draw_id") != draw_id:
         raise GuardRejected("draw id mismatch")
@@ -55,7 +60,7 @@ def check(
         raise GuardRejected("market id mismatch")
     if draw.get("draw_date") != draw_date or draw.get("lottery_code") != draw_code:
         raise GuardRejected("draw identity mismatch")
-    if draw.get("result") is not None:
+    if "result" not in draw or draw["result"] is not None:
         raise GuardRejected("draw already has a result")
     if not isinstance(snapshot, Mapping):
         raise GuardRejected("settlement snapshot unavailable")
@@ -69,12 +74,14 @@ def check(
         raise GuardRejected("snapshot market id mismatch")
     if snapshot.get("draw_date") != draw_date:
         raise GuardRejected("snapshot date mismatch")
-    if snapshot.get("result_present") is True:
+    if snapshot.get("result_present") is not False:
         raise GuardRejected("snapshot reports an existing result")
     for flag in ("manual", "settled", "intent", "locked", "pending", "payout", "refund", "attempted"):
         if snapshot.get(flag) is not False:
             raise GuardRejected("unsafe settlement flag: " + flag)
     checked = _timestamp(snapshot.get("checked_at"))
+    if now.utcoffset() is None:
+        raise GuardRejected("wall clock must include timezone")
     current = now.astimezone(timezone.utc)
     age = (current - checked).total_seconds()
     if age < 0 or age > MAX_SNAPSHOT_AGE_SECONDS:
