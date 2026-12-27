@@ -108,15 +108,19 @@ describePostgres("user restrictions (PostgreSQL)", () => {
     expect(await dailyUsageLimit(db!.prisma, userId, now)).toBe("available");
   });
 
-  it("hides limits from SQL that runs as the person, and still enforces them there", async () => {
+  it("lets a person read only their own limits and change none, and enforces them there", async () => {
     const userId = await seedUser();
+    const other = await seedUser();
     await limit(userId, 10);
+    await limit(other, 10);
     await runAsTenant({ userId, spaceId: "space" }, async () => {
-      expect(await db!.prisma.userRestriction.findMany()).toEqual([]);
+      const visible = await db!.prisma.userRestriction.findMany({ select: { userId: true } });
+      expect(visible).toEqual([{ userId }]);
       const lifted = await db!.prisma.userRestriction.updateMany({
         data: { dailyTokenLimit: null },
       });
       expect(lifted.count).toBe(0);
+      expect(await db!.prisma.userDailyUsage.deleteMany()).toEqual({ count: 0 });
       await reserveDailyUsage(db!.prisma, userId, 10);
       await expect(reserveDailyUsage(db!.prisma, userId, 1)).rejects.toThrow();
     });

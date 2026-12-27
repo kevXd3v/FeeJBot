@@ -13,6 +13,7 @@ import {
   OPENAI_COMPATIBLE_PROVIDER_ID,
 } from "@rakazo/contracts";
 import { MISSING_MODEL_RUN_ERROR, savedThinkingLevel } from "@rakazo/core";
+import type { DailyUsageState } from "@rakazo/db";
 import { readSpacePolicy } from "@rakazo/db";
 import {
   approvedModelCreditOffering,
@@ -198,6 +199,7 @@ export async function resolveModelKey(...args: Parameters<typeof resolveModelKey
       provider,
       args[5],
       args[6],
+      args[7]?.dailyUsage,
     );
   }
   const operatorFunded = args[7]?.operatorFunded === true;
@@ -266,16 +268,31 @@ export async function resolveModelKey(...args: Parameters<typeof resolveModelKey
     redact: [...new Set([...material.redact, ...(apiKey ? [apiKey] : [])])],
     callObserver: operatorFunded
       ? callObserver
-      : await withDailyUsageLimit(deps.prisma, userId, callObserver),
+      : await withDailyUsageLimit(deps.prisma, userId, callObserver, args[7]?.dailyUsage),
     connectionId: fundingOfferingId ? `credits:${fundingOfferingId}` : credential?.id,
   };
 }
 
 async function resolveLimitedOrganizationModelKey(
-  ...args: Parameters<typeof resolveOrganizationModelKey>
+  deps: Parameters<typeof resolveOrganizationModelKey>[0],
+  scope: { userId: string; spaceId: string },
+  connectionId: string,
+  provider: string,
+  modelId: string,
+  registerSecrets?: (values: string[]) => void,
+  dailyUsage?: DailyUsageState,
 ): ReturnType<typeof resolveOrganizationModelKey> {
-  const resolved = await resolveOrganizationModelKey(...args);
-  return { ...resolved, callObserver: await withDailyUsageLimit(args[0].prisma, args[1].userId) };
+  const resolved = await resolveOrganizationModelKey(
+    deps,
+    scope,
+    connectionId,
+    provider,
+    modelId,
+    registerSecrets,
+  );
+  const { prisma } = deps;
+  const callObserver = await withDailyUsageLimit(prisma, scope.userId, undefined, dailyUsage);
+  return { ...resolved, callObserver };
 }
 
 export async function resolveOrganizationModelKey(
@@ -408,6 +425,8 @@ async function resolveModelKeyMaterial(
     operatorFunded?: boolean;
     /** The same settings snapshot used to choose the deployment fallback. */
     adminSettings?: SavedDeploymentModel | null;
+    /** The person's daily limit, when the caller has just read it. */
+    dailyUsage?: DailyUsageState;
   } = {},
 ): Promise<{
   apiKey?: string;

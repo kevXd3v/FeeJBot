@@ -119,7 +119,8 @@ export async function startRunModel(
   let primaryFailure = { message: MISSING_MODEL_RUN_ERROR, accountFailure: true };
   let retryPrimary: unknown;
   // Every backup counts against the same limit, so none is tried.
-  if ((await dailyUsageLimit(deps.prisma, run.userId)) === "reached")
+  const dailyUsage = await dailyUsageLimit(deps.prisma, run.userId);
+  if (dailyUsage === "reached")
     return { failure: { message: DAILY_USAGE_LIMIT_ERROR, accountFailure: true } };
   if (selected.provider && selected.id) {
     const connectionId = pinned?.connectionId ?? selected.connectionId;
@@ -156,6 +157,7 @@ export async function startRunModel(
               selected.id,
               registerSecrets,
               {
+                dailyUsage,
                 adminSettings: selected.adminSettings,
                 connectionId: selected.connectionId,
                 fixedPersonalConnection: selected.fixedPersonalConnection,

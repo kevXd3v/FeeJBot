@@ -2,7 +2,7 @@ import type { ComputerNetwork } from "@rakazo/contracts";
 import { ComputerNetworkSchema } from "@rakazo/contracts";
 import { ClientError, DAILY_USAGE_LIMIT_ERROR } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "../database/client.js";
-import { runAsSystem } from "../database/row-security.js";
+import { currentDbContext, runAsSystem } from "../database/row-security.js";
 
 /** What an account administrator allows one person. No row means no limits. */
 type UserRestrictions = {
@@ -36,13 +36,20 @@ function storedNetwork(value: string): ComputerNetwork {
   return ComputerNetworkSchema.safeParse(value).data ?? "offline";
 }
 
+/** A person's own run reads its limits as that person, which saves the switch to the system. */
+function readLimits<T>(userId: string, read: () => Promise<T>): Promise<T> {
+  const context = currentDbContext();
+  if (context?.kind === "tenant" && context.userId === userId) return read();
+  return runAsSystem("read the limits an administrator set for this person", read);
+}
+
 export async function userRestrictions(
   prisma: Pick<PrismaClient, "userRestriction">,
   userId: string,
 ): Promise<UserRestrictions> {
   // The generated client always has this model; the partial ones unit tests pass may not.
   if (!prisma.userRestriction) return { dailyTokenLimit: null, computerNetwork: "open" };
-  const row = await runAsSystem("read the limits an administrator set for this person", () =>
+  const row = await readLimits(userId, async () =>
     prisma.userRestriction.findUnique({ where: { userId } }),
   );
   return {
@@ -51,15 +58,17 @@ export async function userRestrictions(
   };
 }
 
+export type DailyUsageState = "none" | "available" | "reached";
+
 /** Whether the person has a daily limit, and whether today's is already used up. */
 export async function dailyUsageLimit(
   prisma: Pick<PrismaClient, "userRestriction" | "userDailyUsage">,
   userId: string,
   now = new Date(),
-): Promise<"none" | "available" | "reached"> {
+): Promise<DailyUsageState> {
   const { dailyTokenLimit } = await userRestrictions(prisma, userId);
   if (dailyTokenLimit === null) return "none";
-  const used = await runAsSystem("read today's usage against the daily limit", () =>
+  const used = await readLimits(userId, async () =>
     prisma.userDailyUsage.findUnique({
       where: { userId_day: { userId, day: usageDay(now) } },
       select: { tokens: true },

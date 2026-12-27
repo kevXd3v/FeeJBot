@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { AgentUsage, ModelCallObserver } from "@rakazo/adapter-kit";
-import type { PrismaClient } from "@rakazo/db";
+import type { DailyUsageState, PrismaClient } from "@rakazo/db";
 import { dailyUsageLimit, reserveDailyUsage, settleDailyUsage } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 
@@ -33,8 +33,10 @@ export async function withDailyUsageLimit(
   prisma: PrismaClient,
   userId: string,
   inner?: ModelCallObserver,
+  /** The answer a caller already has. */
+  known?: DailyUsageState,
 ): Promise<ModelCallObserver | undefined> {
-  if ((await dailyUsageLimit(prisma, userId)) === "none") return inner;
+  if ((known ?? (await dailyUsageLimit(prisma, userId))) === "none") return inner;
   const held = new Map<string, { day: string; tokens: number }>();
   const settle = async (hold: { day: string; tokens: number }, used: number) => {
     // A hold that cannot be settled stays counted, which never lets the day run over.
