@@ -41,6 +41,7 @@ import {
   isLiveSuspending,
   keepBootClaim,
 } from "./computer-execution-lease.js";
+import { provisionOnAllowedNetwork } from "./computer-network.js";
 import {
   ComputerRecoveryRequiredError,
   damageRecovery,
@@ -49,7 +50,6 @@ import {
   needsWorkspaceRestore,
   provisionRollback,
 } from "./computer-recovery.js";
-
 import type {
   ComputerLifecycleDeps,
   ComputerReplaceMode,
@@ -467,7 +467,9 @@ export async function provisionComputer(
       getLogger().withContext(
         { "computer.id": computerId, "run.id": context.runId, previousState: existing.state },
         () =>
-          deps.sandbox.provision(
+          provisionOnAllowedNetwork(
+            deps,
+            existing,
             {
               botId: existing.homeKey,
               homePath,

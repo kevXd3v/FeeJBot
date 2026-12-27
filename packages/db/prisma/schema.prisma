@@ -136,6 +136,8 @@ model User {
   voiceCredentials            UserVoiceCredential[]
   paymentWallet               PaymentWallet?
   spendingLimit               SpendingLimit?
+  restriction                 UserRestriction?
+  dailyUsage                  UserDailyUsage[]
   payments                    Payment[]
   secrets                     Secret[]
   mcpServers                  McpServer[]
@@ -1939,6 +1941,31 @@ model CloudAgent {
   @@index([providerKey, nextPollAt])
   @@index([spaceId, userId, id])
   @@map("cloud_agents")
+}
+
+/// Limits an account administrator sets for one person. No row: no limits.
+model UserRestriction {
+  userId          String   @id
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Model tokens per Asia/Bangkok day, across every bot and Space; null is unlimited.
+  dailyTokenLimit BigInt?
+  /// open, isolated (public internet only) or offline, for every computer this person owns.
+  computerNetwork String   @default("open")
+  updatedAt       DateTime @updatedAt
+
+  @@map("user_restrictions")
+}
+
+/// Tokens counted against a daily limit, including the expected tokens of calls still running.
+model UserDailyUsage {
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Asia/Bangkok calendar day, YYYY-MM-DD.
+  day    String
+  tokens BigInt
+
+  @@id([userId, day])
+  @@map("user_daily_usage")
 }
 
 /// The most a user's bots may spend in a period, across every bot and Space. Minor units.

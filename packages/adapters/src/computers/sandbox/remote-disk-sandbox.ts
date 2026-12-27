@@ -166,6 +166,7 @@ export class RemoteDiskSandbox implements SandboxProvider {
   readonly isStopped?: SandboxProvider["isStopped"];
   readonly deleteMachine?: SandboxProvider["deleteMachine"];
   readonly resolveDevSandboxConnection?: SandboxProvider["resolveDevSandboxConnection"];
+  readonly setNetwork?: SandboxProvider["setNetwork"];
   readonly createDevSandbox?: SandboxProvider["createDevSandbox"];
   readonly execDevSandbox?: SandboxProvider["execDevSandbox"];
   readonly deleteDevSandbox?: SandboxProvider["deleteDevSandbox"];
@@ -201,6 +202,10 @@ export class RemoteDiskSandbox implements SandboxProvider {
     }
     if (inner.resolveDevSandboxConnection) {
       this.resolveDevSandboxConnection = (userId) => inner.resolveDevSandboxConnection!(userId);
+    }
+    if (inner.setNetwork) {
+      this.setNetwork = (computer, network, context) =>
+        inner.setNetwork!(computer, network, context);
     }
     if (inner.createDevSandbox) {
       this.createDevSandbox = (request, context) => inner.createDevSandbox!(request, context);

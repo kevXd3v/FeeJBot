@@ -6,6 +6,7 @@ import {
   removeAdminUser,
   revokeAdminUserSessions,
   setAdminUserActive,
+  setAdminUserLimits,
 } from "../account/admin-users.js";
 import { adminSelect, canManageAccounts } from "../auth/admins.js";
 import { requireIdentityConfirmation } from "../auth/identity-confirmation.js";
@@ -40,6 +41,9 @@ export function adminUsersRoutes({ deps, authed }: RouterContext) {
       ),
       setActive: write.adminUsers.setActive.handler(({ context, input }) =>
         setAdminUserActive(deps, context.actor.userId, input.userId, input.active),
+      ),
+      setLimits: write.adminUsers.setLimits.handler(({ context, input }) =>
+        setAdminUserLimits(deps, context.actor.userId, input),
       ),
       remove: write.adminUsers.remove.handler(({ context, input }) =>
         removeAdminUser(deps, context.actor.userId, input),

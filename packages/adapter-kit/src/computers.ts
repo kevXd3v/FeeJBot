@@ -275,6 +275,8 @@ export interface SandboxKindCapabilities {
   offersHostComputer?: boolean;
   /** Whether a remote home disk (e.g. Archil) can be FUSE-mounted inside the sandbox. */
   remoteDiskMount?: "in-guest" | "none";
+  /** The provider holds a computer to the network an administrator allows its owner. */
+  limitsNetwork?: boolean;
   /** No sandbox host backs this kind, so every computer operation fails closed. */
   unavailable?: boolean;
   /** The provider supports ephemeral dev sandboxes and reusable snapshot templates. */

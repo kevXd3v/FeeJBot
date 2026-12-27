@@ -12,6 +12,7 @@ import { CheckerConnectionUnavailableError } from "../../approvals/auto-review-f
 import { DecisionAutoReviewProvider } from "../../approvals/decision-auto-review.js";
 import { decisionModel } from "../../approvals/decision-models.js";
 import { operatorReviewObserver } from "../../approvals/operator-review-usage.js";
+import { withDailyUsageLimit } from "../../models/credits/daily-usage-observer.js";
 import { DataRetentionRefusedError } from "../../models/endpoints/data-retention.js";
 import {
   findConnectedModelCredential,
@@ -133,7 +134,9 @@ export async function autoReviewCheckerProvider(
           operatorFunded,
         },
       );
-  const callObserver = operatorObserver ?? judgeKey?.callObserver;
+  const callObserver =
+    operatorObserver ??
+    (judgeKey ? judgeKey.callObserver : await withDailyUsageLimit(deps.prisma, userId));
   if (decision && judgeKey?.zeroDataRetention && !decision.dataRetentionControl) {
     throw new DataRetentionRefusedError("Selected checker cannot restrict data retention");
   }

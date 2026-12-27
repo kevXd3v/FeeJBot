@@ -3,6 +3,7 @@ import type {
   AgentRunRequest,
   AgentRuntime,
   ModelBilling,
+  ModelCallObserver,
   ModelCredentialFailedState,
   ModelCredentialRetireReason,
 } from "@rakazo/adapter-kit";
@@ -21,6 +22,7 @@ import {
   approvedModelCreditMaterial,
   ModelCreditConnectionUnavailableError,
 } from "../../model-credits/routing.js";
+import { withDailyUsageLimit } from "../../models/credits/daily-usage-observer.js";
 import {
   HostedModelCreditsRequiredError,
   hostedModelCreditObserver,
@@ -189,7 +191,7 @@ export async function resolveModelKey(...args: Parameters<typeof resolveModelKey
   const [deps, userId, spaceId, , provider] = args;
   const selectedConnection = args[7]?.connectionId;
   if (selectedConnection?.startsWith(ORGANIZATION_MODEL_CONNECTION_PREFIX)) {
-    return resolveOrganizationModelKey(
+    return resolveLimitedOrganizationModelKey(
       deps,
       { userId, spaceId },
       selectedConnection,
@@ -262,9 +264,18 @@ export async function resolveModelKey(...args: Parameters<typeof resolveModelKey
     ...material,
     apiKey,
     redact: [...new Set([...material.redact, ...(apiKey ? [apiKey] : [])])],
-    callObserver,
+    callObserver: operatorFunded
+      ? callObserver
+      : await withDailyUsageLimit(deps.prisma, userId, callObserver),
     connectionId: fundingOfferingId ? `credits:${fundingOfferingId}` : credential?.id,
   };
+}
+
+async function resolveLimitedOrganizationModelKey(
+  ...args: Parameters<typeof resolveOrganizationModelKey>
+): ReturnType<typeof resolveOrganizationModelKey> {
+  const resolved = await resolveOrganizationModelKey(...args);
+  return { ...resolved, callObserver: await withDailyUsageLimit(args[0].prisma, args[1].userId) };
 }
 
 export async function resolveOrganizationModelKey(
@@ -277,7 +288,7 @@ export async function resolveOrganizationModelKey(
 ): Promise<
   Awaited<ReturnType<typeof resolveModelKeyMaterial>> & {
     connectionId: string;
-    callObserver?: undefined;
+    callObserver?: ModelCallObserver;
   }
 > {
   if (!modelProviderAllowed(modelProviderAllowlist(), provider))
@@ -644,7 +655,7 @@ export async function resolveConnectedModelKey(
   if (credentialId?.startsWith(ORGANIZATION_MODEL_CONNECTION_PREFIX))
     return {
       credential: null,
-      resolved: await resolveOrganizationModelKey(
+      resolved: await resolveLimitedOrganizationModelKey(
         deps,
         scope,
         credentialId,

@@ -166,6 +166,7 @@ async function createBaseRunSandbox(
 
 export class HostAwareSandbox implements SandboxProvider {
   readonly pageBrowser?: SandboxProvider["pageBrowser"];
+  readonly setNetwork?: SandboxProvider["setNetwork"];
   readonly configureBrowserEgress: NonNullable<SandboxProvider["configureBrowserEgress"]> = async (
     computer,
     route,
@@ -177,6 +178,9 @@ export class HostAwareSandbox implements SandboxProvider {
     private readonly host: SandboxProvider,
     private readonly hostEnabled: () => Promise<boolean>,
   ) {
+    if (isolated.setNetwork)
+      this.setNetwork = (computer, network, context) =>
+        isolated.setNetwork!(computer, network, context);
     if (isolated.pageBrowser || host.pageBrowser) {
       this.pageBrowser = (computer, request, context) => {
         const provider = this.route(computer);

@@ -103,6 +103,7 @@ const UNAVAILABLE: string[] = ["none"];
 const STREAMED_WORKSPACE_ARCHIVE: string[] = ["boat"];
 const SYSTEMD_ON_RESUME: string[] = ["boat"];
 const DEV_SANDBOXES: string[] = ["boat", "fake"];
+const LIMITS_NETWORK: string[] = ["docker"];
 const FORCE_RESTART: string[] = ["boat", "daytona", "docker", "fake"];
 const UNDECLARED: Row = [false, true, false, false, DEFAULT_SCREEN, "never", false, false];
 
@@ -156,6 +157,7 @@ describe("sandbox kind capabilities", () => {
       ...(STREAMED_WORKSPACE_ARCHIVE.includes(kind) ? { streamedWorkspaceArchive: true } : {}),
       ...(SYSTEMD_ON_RESUME.includes(kind) ? { systemdOnResume: true } : {}),
       ...(DEV_SANDBOXES.includes(kind) ? { devSandboxes: true } : {}),
+      ...(LIMITS_NETWORK.includes(kind) ? { limitsNetwork: true } : {}),
     });
   });
 

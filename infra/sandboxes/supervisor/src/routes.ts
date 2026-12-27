@@ -5,10 +5,10 @@ import { boundedSandboxCommandTimeoutMs } from "@rakazo/core/node/sandbox-comman
 import { getLogger } from "@rakazo/logging";
 import { requestLogging } from "@rakazo/logging/hono";
 import type Docker from "dockerode";
-import type { Context } from "hono";
 import { Hono } from "hono";
 import { z } from "zod";
 import { computerControlEndpoint, controlDesktop } from "./computer-control.js";
+import { COMPUTER_NETWORKS } from "./computer-egress.js";
 import { computerGpuMatches, resolveComputerGpu } from "./computer-gpu.js";
 import {
   computerLocaleFields,
@@ -21,7 +21,6 @@ import {
   COMPUTER_IMAGE,
   COMPUTER_UID,
   COMPUTER_USER,
-  computerBridgeNameFor,
   computerBrowserProxyPacMatches,
   computerComputeGpusMatch,
   computerDnsMatches,
@@ -53,7 +52,7 @@ import {
   screenNetworkMode,
   supervisorToken,
 } from "./context.js";
-import { computerEgressMode, computerEgressReport, ensureComputerEgress } from "./egress.js";
+import { computerEgressReport } from "./egress.js";
 import {
   applyContainerActions,
   observeContainer,
@@ -66,14 +65,19 @@ import {
   ComputerIdentityError,
   countSpaceContainers,
   findBotContainer,
+  identityHeaders,
   isRakazoContainer,
   managedContainer,
 } from "./identity.js";
 import { withBotLifecycleLock, withSpaceComputerLock } from "./locks.js";
+import { computerNetworkRoutes } from "./network-routes.js";
 import {
+  botNetworkEnforces,
+  computerEgressModeFor,
   computerNetworkName,
   ensureBotNetwork,
   inspectNetworkIfPresent,
+  moveBotComputer,
   reclaimComputerNetwork,
   reconnectBotComputer,
   removeBotNetwork,
@@ -126,16 +130,6 @@ export { app as supervisorApp };
 
 app.use("*", requestLogging());
 
-/** The bot, Space, and screen a request acts for, as the API sends them. */
-function identityHeaders(c: Context) {
-  return {
-    botId: c.req.header("x-rakazo-bot-id"),
-    spaceId: c.req.header("x-rakazo-space-id"),
-    screenId: c.req.header("x-rakazo-screen-id"),
-    screenLeaseId: c.req.header("x-rakazo-screen-lease-id"),
-  };
-}
-
 /** The only paths that answer without the service token. */
 export const SUPERVISOR_PUBLIC_PATHS: ReadonlySet<string> = new Set(["/health"]);
 
@@ -162,6 +156,7 @@ app.post("/computers", async (c) => {
       botId: z.string().min(1),
       homePath: z.string().min(1),
       spaceId: z.string().min(1),
+      network: z.enum(COMPUTER_NETWORKS).optional(),
       ...computerLocaleFields,
     })
     .parse(await c.req.json());
@@ -172,7 +167,7 @@ app.post("/computers", async (c) => {
       spaceId: body.spaceId,
     });
     return await withBotLifecycleLock(body.botId, async () => {
-      await ensureComputerEgress();
+      const egressMode = await computerEgressModeFor(body.network);
       // Docker resolves the render node anew on every start, so check it again now.
       const gpu = computerGpu && resolveComputerGpu();
       const runtimeInfo = await inspectSupervisorContainer();
@@ -200,6 +195,7 @@ app.post("/computers", async (c) => {
       const computerUser = runtimeInfo ? COMPUTER_USER : hostComputerUser(hostUid, hostGid);
       const existing = await findBotContainer(body.botId, body.spaceId);
       if (existing) {
+        if (body.network) await moveBotComputer(existing, body.botId, networkOwner, egressMode);
         const info = await existing.inspect();
         const desired = await docker.getImage(COMPUTER_IMAGE).inspect();
         const controlPublishOk = controlPortPublicationMatches(
@@ -210,7 +206,7 @@ app.post("/computers", async (c) => {
           networkMode === computerNetworkNameFor(body.botId) ? networkMode : undefined;
         let endpoint = botNetwork ? info.NetworkSettings?.Networks?.[botNetwork] : undefined;
         let botNetworkInfo =
-          botNetwork && (computerEgressMode === "restricted" || !info.State.Running)
+          botNetwork && (egressMode !== "open" || !info.State.Running)
             ? await inspectNetworkIfPresent(botNetwork)
             : undefined;
         // An IPv4-only network left by the daemon fallback outlives a crash (no
@@ -220,7 +216,7 @@ app.post("/computers", async (c) => {
         // IPv4 create per resume.
         let recreateForIpv6 = false;
         if (
-          computerEgressMode !== "restricted" &&
+          egressMode === "open" &&
           botNetwork &&
           endpoint &&
           !info.State.Running &&
@@ -252,9 +248,10 @@ app.post("/computers", async (c) => {
         const restrictedBridgeOk =
           !botNetwork ||
           reconnect ||
-          computerEgressMode !== "restricted" ||
-          botNetworkInfo?.Options?.["com.docker.network.bridge.name"] ===
-            computerBridgeNameFor(body.botId);
+          egressMode === "open" ||
+          Boolean(botNetworkInfo && botNetworkEnforces(botNetworkInfo, body.botId, egressMode));
+        const rejoin = () =>
+          reconnectBotComputer(existing, body.botId, networkOwner, Boolean(endpoint), egressMode);
         if (
           info.Image === desired.Id &&
           // A named-network container must also still be attached: a network
@@ -280,8 +277,7 @@ app.post("/computers", async (c) => {
           controlPublishOk &&
           (!storage.homeVolume || homeVolumeMatches(info.HostConfig.Mounts, storage.homeVolume)) &&
           // A computer that cannot rejoin its network is replaced below instead.
-          (!reconnect ||
-            (await reconnectBotComputer(existing, body.botId, networkOwner, Boolean(endpoint))))
+          (!reconnect || (await rejoin()))
         ) {
           const started = !info.State.Running;
           if (started) await existing.start();
@@ -327,7 +323,7 @@ app.post("/computers", async (c) => {
         const createdNetwork =
           screenNetworkMode === "internal"
             ? undefined
-            : await ensureBotNetwork(body.botId, networkOwner);
+            : await ensureBotNetwork(body.botId, networkOwner, egressMode);
         const options = containerCreateOptions({
           name,
           image: COMPUTER_IMAGE,
@@ -396,6 +392,8 @@ app.post("/computers", async (c) => {
     return c.json({ error: message }, 500);
   }
 });
+
+app.route("/", computerNetworkRoutes);
 
 app.get("/computers/:id", async (c) => {
   const headers = identityHeaders(c);

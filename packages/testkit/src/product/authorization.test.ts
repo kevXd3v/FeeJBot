@@ -385,6 +385,10 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["adminUsers/issuePasswordLink", { userId: "missing-account" }],
       ["adminUsers/revokeSessions", { userId: "missing-account" }],
       ["adminUsers/setActive", { userId: "missing-account", active: false }],
+      [
+        "adminUsers/setLimits",
+        { userId: "missing-account", dailyTokenLimit: null, computerNetwork: "open" },
+      ],
       ["adminUsers/remove", { userId: "missing-account", confirmEmail: "test@example.test" }],
       ["apiKeys/list"],
       ["apiKeys/settingsPage"],

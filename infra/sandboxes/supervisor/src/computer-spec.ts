@@ -7,6 +7,8 @@ import {
   screenPorts,
 } from "@rakazo/core/node/desktop-runtime";
 import type Docker from "dockerode";
+import type { ComputerEgressMode } from "./computer-egress.js";
+import { egressNetworkOptions } from "./computer-egress.js";
 import type { ComputerGpu } from "./computer-gpu.js";
 import { BROWSER_GPU_ENV, computerGpuHostConfig } from "./computer-gpu.js";
 import type { ComputerLocale } from "./computer-locale.js";
@@ -236,8 +238,7 @@ export function resolveScreenNetworkMode(value: string | undefined): ScreenNetwo
  * on Docker Desktop, whose VM-hosted bridges the host rules cannot reach, so it stays
  * open.
  */
-export type ComputerEgressMode = "open" | "restricted";
-export type ComputerEgressSetting = ComputerEgressMode | "auto";
+export type ComputerEgressSetting = Exclude<ComputerEgressMode, "offline"> | "auto";
 
 export function resolveComputerEgressMode(
   value = process.env.SANDBOX_COMPUTER_EGRESS,
@@ -589,12 +590,9 @@ export function computerNetworkCreateOptions(
     Name: computerNetworkNameFor(botId),
     Driver: "bridge",
     CheckDuplicate: true,
-    ...(ipv6 && egress === "open" ? { EnableIPv6: true } : {}),
+    ...egressNetworkOptions(egress, computerBridgeNameFor(botId), ipv6),
     ...(subnet ? { IPAM: { Config: [{ Subnet: subnet }] } } : {}),
     Labels: { "rakazo.computerOwner": owner, "rakazo.botId": botId },
-    ...(egress === "restricted"
-      ? { Options: { "com.docker.network.bridge.name": computerBridgeNameFor(botId) } }
-      : {}),
   };
 }
 

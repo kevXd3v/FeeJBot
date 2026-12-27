@@ -27,6 +27,7 @@ import type { PrismaClient } from "@rakazo/db";
 import { runAsSystem } from "@rakazo/db";
 import { credentialDigest } from "../../secrets/credential-digest.js";
 import { cancelComputerRunWork, probeBackgroundWork, providerKeepsHome } from "../computer-idle.js";
+import { ComputerNetworkUnsupportedError } from "../computer-network.js";
 import {
   computerProviderDescriptor,
   computerProviderRegistry,
@@ -239,6 +240,15 @@ export class ConfiguredSandbox implements SandboxProvider {
           fallback: "computer_act",
           error: "Page browser is unavailable on this computer.",
         };
+  };
+  readonly setNetwork: NonNullable<SandboxProvider["setNetwork"]> = async (
+    computer,
+    network,
+    context,
+  ) => {
+    // Only the deployment's own Docker host has networks to move a computer between.
+    if (!this.primary.setNetwork) throw new ComputerNetworkUnsupportedError();
+    await this.primary.setNetwork(computer, network, context);
   };
   readonly configureBrowserEgress: NonNullable<SandboxProvider["configureBrowserEgress"]> = async (
     computer,

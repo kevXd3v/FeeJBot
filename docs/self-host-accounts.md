@@ -60,6 +60,18 @@ months, or both. Whoever owns an organization with that verified email receives 
 open the app, whether they signed up before or after the grant. A grant can be revoked until it is
 received.
 
+### Daily usage limit
+
+In **Admin → Users → Usage and network limits**, an account administrator can set how many
+model tokens a person may use per day. It counts input, output and cached tokens of every model
+call made for that person, on any connection, across all their bots and Spaces, and resets at
+00:00 Asia/Bangkok. Empty means unlimited, which is the default. No billing setup is needed.
+
+The server counts a call before sending it. A limit can be passed only by the last call that
+started under it. After that, runs stop with a message in Thai and English. A new limit counts
+what was already used that day and applies to runs that start after it is saved. Voice, image
+and video generation are not counted.
+
 ## Set up a team
 
 A team shares one organization. Everyone in it gets their own private space, and shares the spaces

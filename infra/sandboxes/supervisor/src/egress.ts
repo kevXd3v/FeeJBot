@@ -1,5 +1,5 @@
 import { getLogger } from "@rakazo/logging";
-import type { ComputerEgressMode } from "./computer-spec.js";
+import type { ComputerEgressMode } from "./computer-egress.js";
 import { COMPUTER_IMAGE } from "./computer-spec.js";
 import {
   computerDns,
@@ -80,6 +80,19 @@ export async function ensureComputerEgress() {
     );
   }
   await egressAttempt;
+}
+
+let isolatedCheck: Promise<void> | undefined;
+
+/** For a computer that must be held to the public internet whatever the deployment's setting. */
+export async function ensureIsolatedEgress() {
+  await ensureComputerImage();
+  if (egressCheck === "verified") return;
+  isolatedCheck ??= verifyRestrictedEgress(docker, COMPUTER_IMAGE, computerDns).catch((error) => {
+    isolatedCheck = undefined;
+    throw error;
+  });
+  await isolatedCheck;
 }
 
 export function computerEgressReport() {

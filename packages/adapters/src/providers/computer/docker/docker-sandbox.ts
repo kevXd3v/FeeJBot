@@ -26,6 +26,7 @@ import {
   SandboxUnresponsiveError,
   WorkspaceTooLargeError,
 } from "@rakazo/adapter-kit";
+import type { ComputerNetwork } from "@rakazo/contracts";
 import { COMPUTER_UNRESPONSIVE_ERROR } from "@rakazo/contracts";
 import {
   cancelResponseBody,
@@ -187,7 +188,13 @@ export class DockerSandboxProvider implements SandboxProvider {
   }
 
   async provision(
-    request: { botId: string; homePath: string; timezone?: string; language?: string },
+    request: {
+      botId: string;
+      homePath: string;
+      timezone?: string;
+      language?: string;
+      network?: ComputerNetwork;
+    },
     context: AdapterContext,
   ): Promise<ComputerRef> {
     const res = await this.send("/computers", {
@@ -199,6 +206,7 @@ export class DockerSandboxProvider implements SandboxProvider {
         spaceId: context.spaceId,
         timezone: request.timezone,
         language: request.language,
+        network: request.network,
       }),
       signal: context.signal,
     });
@@ -223,6 +231,24 @@ export class DockerSandboxProvider implements SandboxProvider {
       fresh: body.resumed !== true,
       ...(body.started === true ? { started: true } : {}),
     };
+  }
+
+  async setNetwork(
+    computer: Pick<ComputerRef, "botId">,
+    network: ComputerNetwork,
+    context: AdapterContext,
+  ): Promise<void> {
+    const res = await this.send("/computers/network", {
+      method: "POST",
+      headers: { ...this.headers(context, computer.botId), "content-type": "application/json" },
+      body: JSON.stringify({ botId: computer.botId, spaceId: context.spaceId, network }),
+      signal: context.signal,
+    });
+    if (!res.ok)
+      throw new Error(
+        `computer network change failed: ${res.status} ${await safeBody(res, context.signal)}`,
+      );
+    cancelResponseBody(res);
   }
 
   /** A command the computer never finished answering, unless the caller stopped waiting itself. */

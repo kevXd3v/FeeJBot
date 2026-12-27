@@ -129,6 +129,24 @@ of its first three servers (Docker uses no more) answers from a computer network
 fails this check retries it on the next start. The check runs from an IPv4-only network and
 skips IPv6 servers, so if those three are all IPv6 nothing is checked.
 
+### Limiting one account
+
+An account administrator can limit one person's computers in **Admin → Users → Usage and
+network limits**. The choice covers every computer that person owns and applies at once,
+without stopping a running one; its open connections drop.
+
+- **Allowed** follows `SANDBOX_COMPUTER_EGRESS`.
+- **Public internet only** applies the restricted egress above to this person alone, even
+  under `SANDBOX_COMPUTER_EGRESS=open`. Their computers refuse to start until the host rules
+  are installed.
+- **Blocked** needs no host rules, only Docker Engine 28 or newer and the Compose supervisor.
+  Docker's own internal network drops all outside traffic, and the host has no address on it.
+  The supervisor and the web proxy still reach the computer, so commands and the screen work.
+
+Tools that run on the server, such as web search and connectors, do not use the computer's
+network and are not affected. A limited account cannot start a computer on another provider.
+In a shared Space, bots use the Space owner's computer and so the owner's limit.
+
 ### Opening egress
 
 If computers must reach LAN services, an internal proxy, or endpoints bound to the host,

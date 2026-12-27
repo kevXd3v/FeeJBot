@@ -120,3 +120,26 @@ it("uses the turn's backup snapshot and still checks the member's declined provi
   expect(await choices.load()).toEqual([kept]);
   expect(read).not.toHaveBeenCalled();
 });
+
+it("refuses a run past its person's daily limit without trying a model or a backup", async () => {
+  const load = vi.fn();
+  const findPersonalChoices = vi.fn();
+  const deps = {
+    prisma: {
+      userRestriction: {
+        findUnique: async () => ({ dailyTokenLimit: 100n, computerNetwork: "open" }),
+      },
+      userDailyUsage: { findUnique: async () => ({ tokens: 100n }) },
+      userModelRoleChoice: { findMany: findPersonalChoices },
+    },
+    secretStore: { load },
+    billingEnabled: false,
+  } as unknown as ExecutorDeps;
+  const run = { id: "run", userId: "user", spaceId: "space", modelPinned: false };
+  const selected = { provider: "openai", id: "fixture", credential: null, thinkingLevel: null };
+  const backups = runModelBackups(deps, run, {}, false, vi.fn());
+  const result = await startRunModel(deps, run, selected, undefined, backups, vi.fn());
+  expect(result.failure?.message).toMatch(/คุณใช้งานครบ.*Daily usage limit reached/);
+  expect(load).not.toHaveBeenCalled();
+  expect(findPersonalChoices).not.toHaveBeenCalled();
+});

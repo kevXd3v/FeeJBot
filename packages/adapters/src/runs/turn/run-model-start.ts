@@ -2,8 +2,12 @@ import type { AgentRunModel, AgentRunRequest } from "@rakazo/adapter-kit";
 import { isModelCredentialRejected } from "@rakazo/adapter-kit";
 import type { ModelRoleChoice, ModelRoleSettings } from "@rakazo/contracts";
 import { creditOfferingFromConnectionId, modelRoleConnectionId } from "@rakazo/contracts";
-import { MISSING_MODEL_RUN_ERROR, MODEL_ACCESS_REQUIRED_RUN_ERROR } from "@rakazo/core";
-import { memberHasModelAccess } from "@rakazo/db";
+import {
+  DAILY_USAGE_LIMIT_ERROR,
+  MISSING_MODEL_RUN_ERROR,
+  MODEL_ACCESS_REQUIRED_RUN_ERROR,
+} from "@rakazo/core";
+import { dailyUsageLimit, memberHasModelAccess } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { HostedModelCreditsRequiredError } from "../../models/credits/model-credit-observer.js";
 import type { SavedDeploymentModel } from "../../models/deployment-model.js";
@@ -114,6 +118,9 @@ export async function startRunModel(
   let start: Awaited<ReturnType<typeof backups.startOnBackup>>;
   let primaryFailure = { message: MISSING_MODEL_RUN_ERROR, accountFailure: true };
   let retryPrimary: unknown;
+  // Every backup counts against the same limit, so none is tried.
+  if ((await dailyUsageLimit(deps.prisma, run.userId)) === "reached")
+    return { failure: { message: DAILY_USAGE_LIMIT_ERROR, accountFailure: true } };
   if (selected.provider && selected.id) {
     const connectionId = pinned?.connectionId ?? selected.connectionId;
     if (

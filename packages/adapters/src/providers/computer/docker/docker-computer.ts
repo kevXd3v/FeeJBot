@@ -15,6 +15,7 @@ export const dockerComputer: ComputerProviderDefinition = {
     runsOnUserMachine: false,
     screen: DEFAULT_COMPUTER_SCREEN,
     serverHomeMount: "always",
+    limitsNetwork: true,
     serverOwnsStoredTeamHome: false,
     storedHomeIsBackup: true,
     offersHostComputer: true,

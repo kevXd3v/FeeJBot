@@ -9,6 +9,7 @@ import {
   modelCreditOfferings,
 } from "../../model-credits/offerings.js";
 import { approvedModelCreditMaterial } from "../../model-credits/routing.js";
+import { withDailyUsageLimit } from "../../models/credits/daily-usage-observer.js";
 import { hostedModelCreditObserver } from "../../models/credits/model-credit-observer.js";
 import {
   loadAdminDeploymentConnection,
@@ -160,6 +161,11 @@ export class ModelTeamChatEngagementJudge implements TeamChatEngagementJudge {
         rules: input.rules,
         messages: input.messages,
       });
+      const callObserver = await withDailyUsageLimit(
+        this.deps.prisma,
+        input.bot.userId,
+        resolved.model.callObserver,
+      );
       const judgeId = `team-chat-judge:${randomUUID()}`;
       let text = "";
       for await (const event of this.deps.runtime.run(
@@ -181,7 +187,7 @@ export class ModelTeamChatEngagementJudge implements TeamChatEngagementJudge {
           instructions: teamChatEngagementInstructions(ownerTimeZone),
           history: [],
           tools: [],
-          model: resolved.model,
+          model: { ...resolved.model, ...(callObserver ? { callObserver } : {}) },
         },
         {
           operationId: judgeId,

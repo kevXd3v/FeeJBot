@@ -1,4 +1,4 @@
-import type { ComputerSize } from "@rakazo/contracts";
+import type { ComputerNetwork, ComputerSize } from "@rakazo/contracts";
 import type {
   AgentRunRequest,
   AgentRuntimeCapabilities,
@@ -177,9 +177,23 @@ export interface SandboxProvider extends DevSandboxProviderMethods {
        */
       timezone?: string;
       language?: string;
+      /**
+       * Where the computer may connect. Only a provider with `setNetwork` can hold it to
+       * anything but "open"; the caller refuses to start it on any other. Absent keeps what it has.
+       */
+      network?: ComputerNetwork;
     },
     context: AdapterContext,
   ): Promise<ComputerRef>;
+  /**
+   * Move a home's computer to another network without stopping or recreating it. Does nothing
+   * when it has none yet. Absent when the provider cannot limit a computer's network.
+   */
+  setNetwork?(
+    computer: Pick<ComputerRef, "botId" | "kind">,
+    network: ComputerNetwork,
+    context: AdapterContext,
+  ): Promise<void>;
   /**
    * The kind provision() would return now, without starting anything. Only providers that
    * choose between kinds at provision time implement it. `homeKey` names the computer when the
