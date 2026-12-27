@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Security
+
+- Add a source-controlled result publisher candidate that fails closed for markets 72 and 74, preserves one event identity, and never retries an unknown POST outcome.
+
 ## [0.42.0] - 2026-12-24
 
 ### Security
