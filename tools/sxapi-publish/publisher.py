@@ -13,7 +13,7 @@ import json
 from typing import Any, Callable, Mapping, Sequence
 from uuid import NAMESPACE_URL, uuid5
 
-from round_guard import GuardRejected, PROTECTED_MARKETS, check
+from round_guard import GuardRejected, MARKET_CODES, PROTECTED_MARKETS, check
 
 
 @dataclass(frozen=True)
@@ -46,6 +46,7 @@ def publish_once(
     code: str,
     fields: Mapping[str, Any],
     now,
+    source_business_date: str | None = None,
     read_events: Callable[[], Sequence[Mapping[str, Any]]],
     read_snapshot: Callable[[], Mapping[str, Any] | None] | None,
     publish: Callable[[Mapping[str, Any]], Mapping[str, Any]],
@@ -59,21 +60,29 @@ def publish_once(
     market_id = draw.get("source_lottery_type_id")
     draw_id = draw.get("source_draw_id")
     draw_date = draw.get("draw_date")
-    if not isinstance(market_id, int) or not isinstance(draw_id, int) or not isinstance(draw_date, str):
+    if type(market_id) is not int or type(draw_id) is not int or draw_id <= 0 or not isinstance(draw_date, str):
         return Outcome("held", "draw identity is incomplete")
     source_event_id = _event_id(draw_id, code)
     expected_hash = _payload_hash(fields)
-    events = _result_events(read_events())
-    for event in events:
-        payload = event.get("payload") or {}
-        same_id = event.get("source_event_id") == source_event_id
-        same_payload = payload.get("fields") == dict(fields)
-        if same_id and same_payload:
-            return Outcome("delivered", "matching source event already exists", event_id=event.get("event_id"))
-        if same_id or same_payload or events:
-            return Outcome("held", "draw already has a result or conflicting event")
+    try:
+        events = _result_events(read_events())
+    except Exception:
+        return Outcome("held", "receipt lookup unavailable")
+    if events:
+        if len(events) == 1:
+            prior = events[0]
+            if (prior.get("source_event_id") == source_event_id
+                    and (prior.get("payload") or {}).get("fields") == dict(fields)
+                    and type(prior.get("event_id")) is int and prior["event_id"] > 0):
+                return Outcome("delivered", "existing result, no write", event_id=prior["event_id"])
+        return Outcome("held", "existing result or correction chain")
 
+    if code != draw.get("lottery_code") or (code in MARKET_CODES.values() and MARKET_CODES.get(market_id) != code):
+        return Outcome("held", "market identity mismatch")
     if market_id in PROTECTED_MARKETS:
+        # Neither SXAPI draw_date nor the poll time proves the source business day.
+        if not source_business_date or source_business_date != draw_date:
+            return Outcome("held", "upstream business date missing or different")
         if read_snapshot is None:
             return Outcome("held", "settlement snapshot unavailable")
         try:
@@ -89,7 +98,7 @@ def publish_once(
             )
         except GuardRejected as exc:
             return Outcome("held", str(exc))
-        except (TimeoutError, OSError, ValueError):
+        except (TimeoutError, OSError, ValueError, TypeError):
             return Outcome("held", "settlement snapshot unavailable")
 
     body = {
@@ -115,7 +124,12 @@ def publish_once(
         or receipt["event_id"] <= 0
     ):
         return Outcome("receipt_mismatch", "receipt failed the no-payment identity check", posted=True)
-    after = _result_events(read_events())
+    try:
+        after = _result_events(read_events())
+    except Exception:
+        return Outcome("pending", "receipt readback unavailable", posted=True)
+    if len(after) != 1:
+        return Outcome("receipt_mismatch", "missing or conflicting result chain", posted=True)
     matching = next((event for event in after if event.get("event_id") == receipt["event_id"]), None)
     if not matching or (matching.get("payload") or {}).get("fields") != dict(fields):
         return Outcome("receipt_mismatch", "readback did not match the receipt", posted=True, event_id=receipt["event_id"])

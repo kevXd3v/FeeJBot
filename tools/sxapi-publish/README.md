@@ -24,3 +24,10 @@ journal files.
 
 Production deployment still requires a verified uninterrupted writer handover.
 Until that handover exists, the current writer must remain untouched.
+
+For Extra and TV pass the independently verified upstream trading date in
+`source_business_date`. The caller must derive it from dated market evidence.
+Do not substitute the system clock or copy the SXAPI row date. A missing or
+different value holds the draw even if the settlement snapshot is clear.
+Review multiple result versions without publishing. Never retry an ambiguous
+receipt until the live event history and settlement status have been reconciled.
