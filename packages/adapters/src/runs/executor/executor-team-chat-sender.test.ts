@@ -116,7 +116,7 @@ async function teamChatRun(input: {
         args?.select?.prompt
           ? {
               id: run.taskId,
-              prompt: "Use @Private recipe and @Rakazo and @Grill Me",
+              prompt: "Use @Private recipe and @FeeJ and @Grill Me",
             }
           : run,
       ),
@@ -574,7 +574,7 @@ describe("private skills in shared-channel prompts", () => {
     const result = await teamChatRun({ senders: [{ senderId: "member" }], sharedChannel: true });
     expect(result.context).not.toContain("PRIVATE_SKILL");
     expect(result.context).not.toContain("PRIVATE_TAUGHT");
-    expect(result.context).toContain("Use skill: Rakazo");
+    expect(result.context).toContain("Use skill: FeeJ");
     expect(result.context).toContain("Use skill: Grill Me");
   });
 

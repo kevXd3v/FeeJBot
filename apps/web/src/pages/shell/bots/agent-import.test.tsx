@@ -887,6 +887,24 @@ describe("choosing a Rakazo bot's export", () => {
   });
 
   it("reduces a file above the old local limit and previews its larger bot setup", async () => {
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+    // jsdom has no Worker: this one runs the real worker module in the page.
+    vi.stubGlobal(
+      "Worker",
+      class {
+        onmessage?: (event: { data: unknown }) => void;
+        async postMessage(data: File) {
+          vi.stubGlobal("postMessage", (reply: unknown) => this.onmessage?.({ data: reply }));
+          await import("../../../lib/bots/bot-export.worker");
+          await (globalThis.onmessage as unknown as (event: { data: File }) => Promise<void>)({
+            data,
+          });
+        }
+        terminate() {}
+      },
+    );
     importPreview.mockResolvedValue({ ...plan, source: "rakazo" });
     await open("FeeJ");
     const raw = JSON.stringify({
@@ -896,6 +914,7 @@ describe("choosing a Rakazo bot's export", () => {
     const file = fileOf("large-export.json", raw);
     Object.defineProperty(file, "size", { value: raw.length });
     await choose(file);
+    await act(() => vi.waitFor(() => expect(importPreview).toHaveBeenCalled()));
     const { files } = importPreview.mock.calls[0]![0] as { files: { content: string }[] };
     const sent = JSON.parse(files[0]!.content);
     expect(sent.memory[0].content).toHaveLength(1_200_000);
@@ -926,7 +945,7 @@ describe("choosing a Rakazo bot's export", () => {
   });
 
   it("lists a single zip too large to read as refused, rather than failing the choice", async () => {
-    await open("Rakazo");
+    await open("FeeJ");
     const zip = new File(["PK"], "bots.zip", { type: "application/zip", lastModified: 1 });
     Object.defineProperty(zip, "size", { value: 300 * 1024 * 1024 });
     await choose(zip);
