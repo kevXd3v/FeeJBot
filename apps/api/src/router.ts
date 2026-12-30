@@ -47,7 +47,6 @@ import type {
   ProviderCatalogCache,
   PushTokenStore,
   RemoteConnectorDependencies,
-  TicketChangeNotifier,
   UserCloudAgents,
   UserDeviceGateway,
   verifyModelServesAgents,
@@ -56,7 +55,7 @@ import type {
 import { computerProviderRegistry, computerSignInClient } from "@rakazo/adapters";
 import type { Auth } from "@rakazo/auth";
 import type { LabFeature, ModelCredential, NavLink } from "@rakazo/contracts";
-import type { BoardEvents, PrismaClient, ThreadEvents } from "@rakazo/db";
+import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import type { AccountAdministration } from "./account/account-administration.js";
 import type { BillingService } from "./billing/billing.js";
 import type { CreditCode } from "./billing/credit-codes.js";
@@ -70,7 +69,6 @@ import { phoneCallRoutes } from "./phone-calls/phone-call-routes.js";
 import { accountRoutes } from "./routes/account.js";
 import { adminUsersRoutes } from "./routes/admin-users.js";
 import { availabilityRoutes } from "./routes/availability.js";
-import { boardsRoutes } from "./routes/boards.js";
 import { botAvatarRoutes } from "./routes/bot-avatars.js";
 import { botsRoutes } from "./routes/bots.js";
 import { browserSyncRoutes } from "./routes/browser-sync.js";
@@ -128,8 +126,6 @@ export interface RouterDeps {
   prisma: PrismaClient;
   events: ThreadEvents;
   realtime?: RealtimeFanout;
-  boardEvents: BoardEvents;
-  ticketChanges: TicketChangeNotifier;
   auth: Auth;
   accountAdministration?: AccountAdministration;
   jobs: JobPublisher;
@@ -286,7 +282,6 @@ export function createRouter(deps: RouterDeps) {
     ...cloudAccountRoutes(ctx),
     ...memoryRoutes(ctx),
     ...routinesRoutes(ctx),
-    ...boardsRoutes(ctx),
     ...capabilitiesRoutes(ctx),
     ...mcpRoutes(ctx),
     ...onboardingRoutes(ctx),
