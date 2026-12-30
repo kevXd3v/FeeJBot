@@ -67,7 +67,8 @@ COPY --chmod=755 apps/api apps/api
 COPY --chmod=755 apps/worker apps/worker
 COPY --chmod=755 apps/web apps/web
 RUN pnpm --filter @rakazo/db generate
-RUN RAKAZO_ALLOW_DEV_SECRETS=1 pnpm --parallel \
+# One at a time: our build machine also runs live services and has little memory to spare.
+RUN RAKAZO_ALLOW_DEV_SECRETS=1 pnpm --workspace-concurrency=1 \
   --filter @rakazo/api --filter @rakazo/worker --filter @rakazo/web build
 # Build and test tooling stays here; the runtime takes its dependencies from the deps stage.
 RUN find . -name node_modules -type d -prune -exec rm -rf {} + \

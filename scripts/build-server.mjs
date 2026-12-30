@@ -73,10 +73,9 @@ export function serverBuildOptions(entry, outfile) {
 
 if (isCli) {
   const entries = cliArgs.filter((arg) => arg !== "--no-viewer-runtimes");
-  await Promise.all(
-    entries.map((entry) => {
-      const outfile = path.resolve("dist", path.relative("src", entry).replace(/\.ts$/, ".js"));
-      return build(serverBuildOptions(entry, outfile));
-    }),
-  );
+  // One at a time: the API's 13 entries bundled together need more than 4 GB.
+  for (const entry of entries) {
+    const outfile = path.resolve("dist", path.relative("src", entry).replace(/\.ts$/, ".js"));
+    await build(serverBuildOptions(entry, outfile));
+  }
 }
