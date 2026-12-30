@@ -159,13 +159,13 @@ describe("loadEnv", () => {
     );
   });
 
-  it("keeps the 5 GiB computer save limit unless configured", () => {
+  it("keeps the 20 GiB computer save limit unless configured", () => {
     expect(loadEnv(base).workspaceSaveLimits).toEqual({
-      maxBytes: 5 * 1024 ** 3,
+      maxBytes: 20 * 1024 ** 3,
       maxFiles: 1_000_000,
     });
-    expect(loadEnv({ ...base, WORKSPACE_SAVE_MAX_GB: "20" }).workspaceSaveLimits.maxBytes).toBe(
-      20 * 1024 ** 3,
+    expect(loadEnv({ ...base, WORKSPACE_SAVE_MAX_GB: "40" }).workspaceSaveLimits.maxBytes).toBe(
+      40 * 1024 ** 3,
     );
   });
 
