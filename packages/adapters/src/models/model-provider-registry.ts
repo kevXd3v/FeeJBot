@@ -388,7 +388,7 @@ export const modelProviders = {
     cliConnection: {
       displayName: "Claude Code (CLI)",
       hint: "Claude Code (local CLI)",
-      billing: "Uses your local Claude Code CLI sign-in and Claude plan. Rakazo does not pay.",
+      billing: "Uses your local Claude Code CLI sign-in and Claude plan. FeeJ does not pay.",
       signInCommand: CLAUDE_CODE_SIGN_IN_COMMAND,
     },
   },
@@ -397,7 +397,7 @@ export const modelProviders = {
     cliConnection: {
       displayName: "OpenCode (CLI)",
       hint: "OpenCode (local CLI)",
-      billing: "Uses your local OpenCode CLI sign-in and plans. Rakazo does not pay.",
+      billing: "Uses your local OpenCode CLI sign-in and plans. FeeJ does not pay.",
       signInCommand: OPENCODE_SIGN_IN_COMMAND,
     },
   },
@@ -415,7 +415,7 @@ export const modelProviders = {
     cliConnection: {
       displayName: "Kimi Code (CLI)",
       hint: "Kimi Code (local CLI)",
-      billing: "Uses your local Kimi Code CLI sign-in and Kimi plan. Rakazo does not pay.",
+      billing: "Uses your local Kimi Code CLI sign-in and Kimi plan. FeeJ does not pay.",
       signInCommand: KIMI_CODE_SIGN_IN_COMMAND,
     },
   },
@@ -424,7 +424,7 @@ export const modelProviders = {
     cliConnection: {
       displayName: "Mistral Vibe (CLI)",
       hint: "Mistral Vibe (local CLI)",
-      billing: "Uses your local Mistral Vibe CLI sign-in and Mistral account. Rakazo does not pay.",
+      billing: "Uses your local Mistral Vibe CLI sign-in and Mistral account. FeeJ does not pay.",
       signInCommand: MISTRAL_VIBE_SIGN_IN_COMMAND,
     },
   },

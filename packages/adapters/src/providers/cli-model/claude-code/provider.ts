@@ -26,7 +26,7 @@ const DEFAULT_MAX_TOKENS = 32_000;
 const CLAUDE_CODE_DISPLAY_NAME = "Claude Code (CLI)";
 const CLAUDE_CODE_HINT = "Claude Code (local CLI)";
 const CLAUDE_CODE_BILLING =
-  "Uses your local Claude Code CLI sign-in and Claude plan. Rakazo does not pay.";
+  "Uses your local Claude Code CLI sign-in and Claude plan. FeeJ does not pay.";
 
 interface ClaudeCodeProviderOptions {
   modelId?: string;

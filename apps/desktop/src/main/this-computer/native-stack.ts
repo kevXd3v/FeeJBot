@@ -340,7 +340,7 @@ export class NativeStackController extends StackLifecycle {
     this.push({ type: "check-start" });
     if (!this.claimStack()) {
       throw new StartFailure(servicesFailed(), [
-        "Another Rakazo app manages this Mac’s server. Quit that app before starting it here.",
+        "Another FeeJ app manages this Mac’s server. Quit that app before starting it here.",
       ]);
     }
     await this.stopServices();

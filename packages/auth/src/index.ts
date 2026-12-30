@@ -72,8 +72,8 @@ import {
 } from "./operator-reset.js";
 import { passkeyRelyingParty, passkeySignIn } from "./passkey.js";
 import { PHONE_PAIRING_CODE_PREFIX, phonePairing } from "./phone-pairing.js";
-import { isRecord, withoutSessionTokens, withSignedSessionToken } from "./session-tokens.js";
 import { authRateLimitOptions, CREDENTIAL_PATHS, emailRateLimit } from "./rate-limit.js";
+import { isRecord, withoutSessionTokens, withSignedSessionToken } from "./session-tokens.js";
 import { signupAdmission } from "./signup/admission.js";
 import type { AppleProviderConfig, GoogleProviderConfig, SocialAuthConfig } from "./social.js";
 import {

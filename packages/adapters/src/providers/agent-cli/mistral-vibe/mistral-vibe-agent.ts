@@ -40,7 +40,7 @@ const SHARED_PROFILE_FILES = [
 ] as const;
 
 /**
- * The turn's config: the profile's model settings, Rakazo's system prompt, and a tool filter that
+ * The turn's config: the profile's model settings, FeeJ's system prompt, and a tool filter that
  * allows only the tool server's tools (or disables all tools when a turn carries none).
  */
 async function mistralVibeConfig(profileConfig: string, toolServer: string): Promise<string> {
@@ -89,7 +89,7 @@ async function copyProfileFileIfPresent(profile: string, home: string, filename:
  * Mistral Vibe reads its config, prompts and auth from `VIBE_HOME`, so each turn gets a home of
  * its own: the profile's model settings, the turn's system prompt, a link to the profile's session
  * logs so a chat's next turn can resume, and an empty `AGENTS_HOME` so global skills stay out. The
- * operator signs in once with `vibe-acp --setup` as the user that runs the Rakazo worker.
+ * operator signs in once with `vibe-acp --setup` as the user that runs the FeeJ worker.
  */
 export const mistralVibeAgent: AcpAgentDescriptor = {
   id: MISTRAL_VIBE_CLI_PROVIDER_ID,
@@ -97,8 +97,8 @@ export const mistralVibeAgent: AcpAgentDescriptor = {
   command: "vibe-acp",
   acceptsImages: true,
   notInstalled:
-    "Mistral Vibe is not installed on this server. Install it for the user that runs the Rakazo worker.",
-  signIn: `Run \`${MISTRAL_VIBE_SIGN_IN_COMMAND}\` as the user that runs the Rakazo worker.`,
+    "Mistral Vibe is not installed on this server. Install it for the user that runs the FeeJ worker.",
+  signIn: `Run \`${MISTRAL_VIBE_SIGN_IN_COMMAND}\` as the user that runs the FeeJ worker.`,
   async launch({ files, instructions, toolServer, env }) {
     const profile = await privateProfile(PROFILE_DIRECTORY, "Mistral Vibe");
     const home = join(files, "vibe-home");
