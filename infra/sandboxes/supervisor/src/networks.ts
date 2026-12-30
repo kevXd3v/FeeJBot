@@ -19,7 +19,7 @@ import {
   legacyNetworkOwnedSolelyBy,
   screenPeerNetworkConnectOptions,
 } from "./computer-spec.js";
-import { freeComputerSubnet } from "./computer-subnets.js";
+import { nextComputerSubnet } from "./computer-subnets.js";
 import {
   computerSubnets,
   dataDir,
@@ -525,11 +525,7 @@ async function createComputerNetwork(options: (subnet?: string) => Docker.Networ
     // and the next try picks again.
     return retry(
       async () => {
-        const networks = await docker.listNetworks();
-        const used = networks.flatMap(
-          (network) => network.IPAM?.Config?.flatMap((config) => config.Subnet ?? []) ?? [],
-        );
-        const subnet = freeComputerSubnet(computerSubnets, used);
+        const subnet = await nextComputerSubnet(docker, computerSubnets);
         if (!subnet) throw new Error(ADDRESS_POOL_EXHAUSTED_MESSAGE);
         return docker.createNetwork(options(subnet));
       },

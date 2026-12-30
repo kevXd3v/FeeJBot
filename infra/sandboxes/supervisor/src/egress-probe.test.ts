@@ -209,7 +209,9 @@ describe("egress probe", () => {
     const docker = {
       ...fake.raw,
       createNetwork,
-      listNetworks: vi.fn().mockResolvedValue([{ IPAM: { Config: [{ Subnet: "10.79.0.0/28" }] } }]),
+      listNetworks: vi
+        .fn()
+        .mockResolvedValue([{ IPAM: { Config: [{ Subnet: "10.213.0.0/26" }] } }]),
     } as unknown as Docker;
     await expect(verifyRestrictedEgress(docker, "computer:test")).resolves.toBeUndefined();
     expect(createNetwork).toHaveBeenCalledTimes(2);
@@ -219,8 +221,7 @@ describe("egress probe", () => {
       CheckDuplicate: true,
       Labels: { "rakazo.egressProbe": "true" },
       Options: { "com.docker.network.bridge.name": EGRESS_PROBE_BRIDGE },
-      EnableIPv6: false,
-      IPAM: { Driver: "default", Config: [{ Subnet: "10.79.0.16/28" }] },
+      IPAM: { Config: [{ Subnet: "10.213.0.64/26" }] },
     });
     expect(fake.network.remove).toHaveBeenCalledOnce();
   });
