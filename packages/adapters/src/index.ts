@@ -7,8 +7,6 @@ export {
   AUTO_REVIEW_PASS,
   buildAutoReviewPrompt,
   MAX_OWNER_WORDS_CHARS,
-  MEMORY_WRITE_ASK,
-  MEMORY_WRITE_PASS,
   truncateReviewText,
 } from "./approvals/auto-review.prompt.js";
 export * from "./approvals/auto-review-factory.js";
@@ -61,6 +59,10 @@ export * from "./computers/computer-disk.js";
 export * from "./computers/computer-execution-lease.js";
 export * from "./computers/computer-idle.js";
 export * from "./computers/computer-lifecycle.js";
+export {
+  assertComputerWithinNetworkLimit,
+  moveUserComputers,
+} from "./computers/computer-network.js";
 export type {
   ComputerProviderDefinition,
   SandboxProviderOptions,
@@ -85,7 +87,7 @@ export * from "./computers/sandbox/agent-environment.js";
 export { formatAgentEnvironmentInstruction } from "./computers/sandbox/agent-environment.prompt.js";
 export * from "./computers/sandbox/configured-sandbox.js";
 export * from "./computers/sandbox/host-aware-sandbox.js";
-export * from "./computers/sandbox/sandbox-allowance.js";
+export * from "./computers/sandbox/sandbox-billing.js";
 export * from "./computers/sandbox/sandbox-errors.js";
 export * from "./computers/sandbox/sandbox-factory.js";
 export * from "./computers/sandbox/sandbox-kind-capabilities.js";
@@ -148,6 +150,7 @@ export * from "./mcp/remote-mcp.js";
 export * from "./media/image-markup.js";
 export * from "./media/media-generation-factory.js";
 export * from "./media/media-generation-provider.js";
+export { MEDIA_JOB_KIND } from "./media/media-generation-tools.js";
 export * from "./media/media-model-choices.js";
 export { imageConnectionProvider } from "./media/media-sources.js";
 export * from "./media/media-usage.js";
@@ -174,6 +177,7 @@ export { deploymentMessagingDescriptor } from "./messaging/deployment-messaging-
 export * from "./messaging/deployment-messaging-settings.js";
 export * from "./messaging/deployment-messaging-surface.js";
 export * from "./messaging/installed-messaging-surface.js";
+export * from "./messaging/intake/message-nonce.js";
 export * from "./messaging/intake/settle-inbound.js";
 export * from "./messaging/messaging-composition.js";
 export * from "./messaging/messaging-context.js";
@@ -203,6 +207,7 @@ export { hostedModelCreditObserver } from "./models/credits/model-credit-observe
 export * from "./models/credits/model-credit-reconciler.js";
 export * from "./models/deployment-model.js";
 export { dataRetentionForConnect } from "./models/endpoints/data-retention.js";
+export { daybreakForConnect } from "./models/endpoints/daybreak.js";
 export * from "./models/endpoints/openai-compatible-url.js";
 export * from "./models/endpoints/openrouter-usage.js";
 export * from "./models/model-ai-recipient.js";
@@ -400,6 +405,7 @@ export {
 } from "./secrets/bot-secrets.js";
 export * from "./secrets/key-provider-factory.js";
 export * from "./secrets/run-secret.js";
+export { matchesSecretRef, secretRefDigest } from "./secrets/secret-changes.js";
 export * from "./secrets/secret-cleanup.js";
 export * from "./secrets/secret-migration.js";
 export * from "./secrets/secret-persistence.js";
@@ -431,6 +437,7 @@ export { exportLocalHome } from "./storage/home-object.js";
 export * from "./storage/home-object-store.js";
 export { RemoteDiskAgentHomeStore } from "./storage/home-remote-disk.js";
 export * from "./storage/home-sweep.js";
+export { EMPTY_SAVED_HOME } from "./storage/home-versions.js";
 export { ObjectStorageUnavailableError } from "./storage/object-storage-common.js";
 export * from "./storage/storage-migration.js";
 export { workspaceSaveLimits } from "./storage/workspace-save-policy.js";
@@ -441,8 +448,6 @@ export * from "./tasks/scratchpad-tools.js";
 export * from "./tasks/task-callbacks.js";
 export * from "./tasks/task-catalog.js";
 export { TASK_CATALOG_GUIDANCE } from "./tasks/task-catalog.prompt.js";
-export * from "./tasks/ticket-changes.js";
-export * from "./tasks/ticket-tools.js";
 export * from "./threads/linked-chat-thread.js";
 export * from "./tools/builtin.tool-definition.js";
 export * from "./tools/builtin-skills.prompt.js";
@@ -464,5 +469,6 @@ export * from "./web/web-ssrf.js";
 export * from "./web/web-tools.js";
 export * from "./webhooks/audit-forwarding.js";
 export * from "./webhooks/destination-emulator.js";
+export * from "./webhooks/github-payload.js";
 export * from "./webhooks/github-webhook-emulator.js";
 export * from "./webhooks/inbound-delivery.js";

@@ -31,38 +31,7 @@ function setup(billingEnabled: boolean) {
 afterEach(() => vi.unstubAllEnvs());
 
 describe("the model an admin set for everyone", () => {
-  it.each([undefined, "fake-gateway-key"])(
-    "runs a shared custom endpoint with key %s",
-    async (apiKey) => {
-      const { deps, load } = setup(false);
-      const baseUrl = "https://gateway.example.com/v1";
-      load.mockResolvedValue(JSON.stringify({ kind: "openai_compatible", baseUrl, apiKey }));
-      const provider = "openai-compatible";
-      const adminSettings = {
-        ...saved,
-        deploymentModelProvider: provider,
-        deploymentModelId: "custom",
-      };
-      const resolved = await resolveModelKey(
-        deps,
-        scope.userId,
-        scope.spaceId,
-        null,
-        provider,
-        "custom",
-        undefined,
-        { adminSettings },
-      );
-      expect(resolved).toMatchObject({
-        baseUrl,
-        apiKey,
-        allowPrivateEndpoint: false,
-        billing: "deployment",
-      });
-      if (apiKey) expect(resolved.redact).toContain(apiKey);
-    },
-  );
-
+  // First: the model catalog is built once per process, and has to see the gateway.
   it("streams a member's turn through the configured gateway with the saved key", async () => {
     const model = { provider: "deployment-gateway", id: "auto" };
     const baseUrl = "https://gateway.example.com/v1";
@@ -121,6 +90,38 @@ describe("the model an admin set for everyone", () => {
     expect(String(url)).toBe(`${baseUrl}/chat/completions`);
     expect(new Headers(request?.headers).get("authorization")).toBe("Bearer fake-gateway-key");
   });
+
+  it.each([undefined, "fake-gateway-key"])(
+    "runs a shared custom endpoint with key %s",
+    async (apiKey) => {
+      const { deps, load } = setup(false);
+      const baseUrl = "https://gateway.example.com/v1";
+      load.mockResolvedValue(JSON.stringify({ kind: "openai_compatible", baseUrl, apiKey }));
+      const provider = "openai-compatible";
+      const adminSettings = {
+        ...saved,
+        deploymentModelProvider: provider,
+        deploymentModelId: "custom",
+      };
+      const resolved = await resolveModelKey(
+        deps,
+        scope.userId,
+        scope.spaceId,
+        null,
+        provider,
+        "custom",
+        undefined,
+        { adminSettings },
+      );
+      expect(resolved).toMatchObject({
+        baseUrl,
+        apiKey,
+        allowPrivateEndpoint: false,
+        billing: "deployment",
+      });
+      if (apiKey) expect(resolved.redact).toContain(apiKey);
+    },
+  );
 
   it("runs on the admin's key and redacts it", async () => {
     const { deps } = setup(false);

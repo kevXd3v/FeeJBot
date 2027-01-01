@@ -5,10 +5,10 @@ import { boundedSandboxCommandTimeoutMs } from "@rakazo/core/node/sandbox-comman
 import { getLogger } from "@rakazo/logging";
 import { requestLogging } from "@rakazo/logging/hono";
 import type Docker from "dockerode";
-import type { Context } from "hono";
 import { Hono } from "hono";
 import { z } from "zod";
 import { computerControlEndpoint, controlDesktop } from "./computer-control.js";
+import { COMPUTER_NETWORKS } from "./computer-egress.js";
 import { computerGpuMatches, resolveComputerGpu } from "./computer-gpu.js";
 import {
   computerLocaleFields,
@@ -21,7 +21,6 @@ import {
   COMPUTER_IMAGE,
   COMPUTER_UID,
   COMPUTER_USER,
-  computerBridgeNameFor,
   computerBrowserProxyPacMatches,
   computerComputeGpusMatch,
   computerDnsMatches,
@@ -50,14 +49,17 @@ import {
   dataDir,
   docker,
   inspectSupervisorContainer,
+  maxUploadSizeBytes,
   screenNetworkMode,
   supervisorToken,
 } from "./context.js";
-import { computerEgressMode, computerEgressReport, ensureComputerEgress } from "./egress.js";
+import { computerEgressReport } from "./egress.js";
 import {
   applyContainerActions,
   observeContainer,
+  readContainerFile,
   runContainerCommand,
+  runFileHelper,
   writeContainerFile,
 } from "./exec.js";
 import { assertComputerHomeWritable } from "./home-ownership.js";
@@ -66,20 +68,25 @@ import {
   ComputerIdentityError,
   countSpaceContainers,
   findBotContainer,
+  identityHeaders,
   isRakazoContainer,
   managedContainer,
 } from "./identity.js";
 import { withBotLifecycleLock, withSpaceComputerLock } from "./locks.js";
+import { computerNetworkRoutes } from "./network-routes.js";
 import {
+  botNetworkEnforces,
+  computerEgressModeFor,
   computerNetworkName,
   ensureBotNetwork,
   inspectNetworkIfPresent,
+  moveBotComputer,
   reclaimComputerNetwork,
   reconnectBotComputer,
   removeBotNetwork,
   removeUnusedComputerNetwork,
 } from "./networks.js";
-import { pageBrowserRequestSchema } from "./page-browser-schema.js";
+import { pageBrowserRequestSchema, pageBrowserTimeoutMs } from "./page-browser-schema.js";
 import { publishedScreenUrl } from "./readiness.js";
 import { logRequestFailure } from "./request-failures.js";
 import { limitSupervisorRequestBody, supervisorFileWriteSchema } from "./request-limits.js";
@@ -126,16 +133,6 @@ export { app as supervisorApp };
 
 app.use("*", requestLogging());
 
-/** The bot, Space, and screen a request acts for, as the API sends them. */
-function identityHeaders(c: Context) {
-  return {
-    botId: c.req.header("x-rakazo-bot-id"),
-    spaceId: c.req.header("x-rakazo-space-id"),
-    screenId: c.req.header("x-rakazo-screen-id"),
-    screenLeaseId: c.req.header("x-rakazo-screen-lease-id"),
-  };
-}
-
 /** The only paths that answer without the service token. */
 export const SUPERVISOR_PUBLIC_PATHS: ReadonlySet<string> = new Set(["/health"]);
 
@@ -162,6 +159,7 @@ app.post("/computers", async (c) => {
       botId: z.string().min(1),
       homePath: z.string().min(1),
       spaceId: z.string().min(1),
+      network: z.enum(COMPUTER_NETWORKS).optional(),
       ...computerLocaleFields,
     })
     .parse(await c.req.json());
@@ -172,7 +170,7 @@ app.post("/computers", async (c) => {
       spaceId: body.spaceId,
     });
     return await withBotLifecycleLock(body.botId, async () => {
-      await ensureComputerEgress();
+      const egressMode = await computerEgressModeFor(body.network);
       // Docker resolves the render node anew on every start, so check it again now.
       const gpu = computerGpu && resolveComputerGpu();
       const runtimeInfo = await inspectSupervisorContainer();
@@ -200,6 +198,7 @@ app.post("/computers", async (c) => {
       const computerUser = runtimeInfo ? COMPUTER_USER : hostComputerUser(hostUid, hostGid);
       const existing = await findBotContainer(body.botId, body.spaceId);
       if (existing) {
+        if (body.network) await moveBotComputer(existing, body.botId, networkOwner, egressMode);
         const info = await existing.inspect();
         const desired = await docker.getImage(COMPUTER_IMAGE).inspect();
         const controlPublishOk = controlPortPublicationMatches(
@@ -210,7 +209,7 @@ app.post("/computers", async (c) => {
           networkMode === computerNetworkNameFor(body.botId) ? networkMode : undefined;
         let endpoint = botNetwork ? info.NetworkSettings?.Networks?.[botNetwork] : undefined;
         let botNetworkInfo =
-          botNetwork && (computerEgressMode === "restricted" || !info.State.Running)
+          botNetwork && (egressMode !== "open" || !info.State.Running)
             ? await inspectNetworkIfPresent(botNetwork)
             : undefined;
         // An IPv4-only network left by the daemon fallback outlives a crash (no
@@ -220,7 +219,7 @@ app.post("/computers", async (c) => {
         // IPv4 create per resume.
         let recreateForIpv6 = false;
         if (
-          computerEgressMode !== "restricted" &&
+          egressMode === "open" &&
           botNetwork &&
           endpoint &&
           !info.State.Running &&
@@ -252,9 +251,10 @@ app.post("/computers", async (c) => {
         const restrictedBridgeOk =
           !botNetwork ||
           reconnect ||
-          computerEgressMode !== "restricted" ||
-          botNetworkInfo?.Options?.["com.docker.network.bridge.name"] ===
-            computerBridgeNameFor(body.botId);
+          egressMode === "open" ||
+          Boolean(botNetworkInfo && botNetworkEnforces(botNetworkInfo, body.botId, egressMode));
+        const rejoin = () =>
+          reconnectBotComputer(existing, body.botId, networkOwner, Boolean(endpoint), egressMode);
         if (
           info.Image === desired.Id &&
           // A named-network container must also still be attached: a network
@@ -280,8 +280,7 @@ app.post("/computers", async (c) => {
           controlPublishOk &&
           (!storage.homeVolume || homeVolumeMatches(info.HostConfig.Mounts, storage.homeVolume)) &&
           // A computer that cannot rejoin its network is replaced below instead.
-          (!reconnect ||
-            (await reconnectBotComputer(existing, body.botId, networkOwner, Boolean(endpoint))))
+          (!reconnect || (await rejoin()))
         ) {
           const started = !info.State.Running;
           if (started) await existing.start();
@@ -327,7 +326,7 @@ app.post("/computers", async (c) => {
         const createdNetwork =
           screenNetworkMode === "internal"
             ? undefined
-            : await ensureBotNetwork(body.botId, networkOwner);
+            : await ensureBotNetwork(body.botId, networkOwner, egressMode);
         const options = containerCreateOptions({
           name,
           image: COMPUTER_IMAGE,
@@ -396,6 +395,8 @@ app.post("/computers", async (c) => {
     return c.json({ error: message }, 500);
   }
 });
+
+app.route("/", computerNetworkRoutes);
 
 app.get("/computers/:id", async (c) => {
   const headers = identityHeaders(c);
@@ -579,7 +580,7 @@ app.post("/computers/:id/browser", async (c) => {
             ? [`RAKAZO_BROWSER_UPLOAD_MAX_BYTES=${process.env.RAKAZO_BROWSER_UPLOAD_MAX_BYTES}`]
             : []),
         ],
-        timeoutMs: 25_000,
+        timeoutMs: pageBrowserTimeoutMs(body),
         signal,
         stdin: `${JSON.stringify(body)}\n`,
       },
@@ -729,23 +730,12 @@ app.get("/computers/:id/files", async (c) => {
       if (maxBytes !== undefined && (!Number.isSafeInteger(maxBytes) || maxBytes < 0)) {
         return c.json({ error: "invalid maxBytes" }, 400);
       }
-      const script = [
-        "import base64, sys",
-        "target, limit = sys.argv[1], int(sys.argv[2])",
-        "with open(target, 'rb') as source:",
-        "  content = source.read() if limit < 0 else source.read(limit + 1)",
-        "if limit >= 0 and len(content) > limit: sys.exit(42)",
-        "sys.stdout.write(base64.b64encode(content).decode())",
-      ].join("\n");
-      const result = await runContainerCommand(container, [
-        "python3",
-        "-c",
-        script,
-        target,
-        String(maxBytes ?? -1),
-      ]);
+      // The default adapter budget holds 12 MiB of file data before base64 encoding.
+      const defaultLimit = 12 * 1024 * 1024;
+      const limit = Math.min(maxBytes ?? defaultLimit, Math.max(defaultLimit, maxUploadSizeBytes));
+      const result = await readContainerFile(container, target, limit, c.req.raw.signal);
       if (result.code === 42) {
-        return c.json({ error: `computer file exceeds ${maxBytes} bytes` }, 413);
+        return c.json({ error: `computer file exceeds ${limit} bytes` }, 413);
       }
       if (result.code !== 0) return c.json({ error: result.stderr || "file not found" }, 404);
       return c.json({ content: result.stdout.trim() });
@@ -761,13 +751,7 @@ app.get("/computers/:id/files", async (c) => {
       "  out.append({'path': child, 'kind': 'dir' if item.is_dir(follow_symlinks=False) else 'file', 'size': info.st_size, **({'executable': True} if item.is_file(follow_symlinks=False) and bool(info.st_mode & stat.S_IXUSR) else {})})",
       "print(json.dumps(sorted(out, key=lambda x: x['path'])))",
     ].join("\n");
-    const result = await runContainerCommand(container, [
-      "python3",
-      "-c",
-      script,
-      target,
-      relative,
-    ]);
+    const result = await runFileHelper(container, script, [target, relative], c.req.raw.signal);
     if (result.code !== 0) return c.json({ error: result.stderr || "directory not found" }, 404);
     return c.json(JSON.parse(result.stdout));
   } catch (error) {
@@ -787,6 +771,7 @@ app.post("/computers/:id/files", async (c) => {
       container,
       target,
       Buffer.from(body.content, "base64"),
+      c.req.raw.signal,
       body.executable,
     );
     return c.json({ ok: true });

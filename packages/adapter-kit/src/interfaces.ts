@@ -1,4 +1,4 @@
-import type { ComputerSize } from "@rakazo/contracts";
+import type { ComputerNetwork, ComputerSize } from "@rakazo/contracts";
 import type {
   AgentRunRequest,
   AgentRuntimeCapabilities,
@@ -109,6 +109,8 @@ import type {
   BrowserNavigateResult,
   BrowserPurchaseCheckRequest,
   BrowserPurchaseCheckResult,
+  BrowserRunRequest,
+  BrowserRunResult,
   BrowserSnapshotRequest,
   BrowserSnapshotResult,
   PageBrowserCommand,
@@ -163,6 +165,12 @@ export interface SandboxProvider extends DevSandboxProviderMethods {
       resumeOnly?: boolean;
       /** Before starting an older, healthy disk as a restore base, fence it from use and saves. */
       beginWorkspaceRestore?: () => Promise<void>;
+      /** Keep the allocation and template stable across workers. Only a definitive refusal
+       * permits starting a different allocation before the first one returns. */
+      beginCreate?: (input: { template?: string; afterRefusal?: boolean }) => Promise<{
+        key: string;
+        template?: string;
+      }>;
       /**
        * The size to start at. A computer already running keeps its size; without one, a stopped
        * computer resumes at its current size and a new one starts at the standard size. A size
@@ -177,9 +185,23 @@ export interface SandboxProvider extends DevSandboxProviderMethods {
        */
       timezone?: string;
       language?: string;
+      /**
+       * Where the computer may connect. Only a provider with `setNetwork` can hold it to
+       * anything but "open"; the caller refuses to start it on any other. Absent keeps what it has.
+       */
+      network?: ComputerNetwork;
     },
     context: AdapterContext,
   ): Promise<ComputerRef>;
+  /**
+   * Move a home's computer to another network without stopping or recreating it. Does nothing
+   * when it has none yet. Absent when the provider cannot limit a computer's network.
+   */
+  setNetwork?(
+    computer: Pick<ComputerRef, "botId" | "kind">,
+    network: ComputerNetwork,
+    context: AdapterContext,
+  ): Promise<void>;
   /**
    * The kind provision() would return now, without starting anything. Only providers that
    * choose between kinds at provision time implement it. `homeKey` names the computer when the
@@ -498,7 +520,7 @@ export interface HomeExportOptions {
 
 export interface AgentHomeStore {
   describe(): AdapterDescriptor<{ revisions: boolean }>;
-  /** The most one computer save copies; unset means the default of 5 GiB and a million files. */
+  /** The most one computer save copies; unset means the default of 20 GiB and a million files. */
   readonly saveLimits?: WorkspaceExportLimits;
   checkout(botId: string, dest: string, context: AdapterContext): Promise<string>;
   commit(botId: string, src: string, context: AdapterContext): Promise<string>;
@@ -915,6 +937,12 @@ export interface BrowserProvider {
     request: BrowserActRequest,
     context: AdapterContext,
   ): Promise<BrowserActResult>;
+  /** Execute a Playwright script against the live Chrome CDP session (Code Mode). */
+  run?(
+    computer: ComputerRef,
+    request: BrowserRunRequest,
+    context: AdapterContext,
+  ): Promise<BrowserRunResult>;
   /**
    * Whether these clicks, or a click or key on the screen, would complete a purchase, without acting.
    * A browser that cannot tell, such as an older computer image, answers none. A check that started

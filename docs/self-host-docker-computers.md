@@ -1,5 +1,10 @@
 # Docker computers
 
+**We recommend local Docker computers only for personal, single-user installs.** All computers
+share the host kernel and a supervisor with access to the Docker socket. Per-computer limits
+do not isolate those shared resources. For shared or production instances,
+[choose a remote computer provider](./self-host-sandbox-providers.md#quick-pick).
+
 Limit what each local Docker computer can use, keep it off your network, share host folders
 with it, and optionally give its programs or its browser a GPU.
 
@@ -128,6 +133,26 @@ supervisor; each computer picks the servers up on its next provision. When
 of its first three servers (Docker uses no more) answers from a computer network; a start that
 fails this check retries it on the next start. The check runs from an IPv4-only network and
 skips IPv6 servers, so if those three are all IPv6 nothing is checked.
+
+### Limiting one account
+
+An account administrator can limit one person's computers in **Admin → Users → Usage and
+network limits**. The choice covers every computer that person owns and applies at once,
+without stopping a running one; its open connections drop.
+
+- **Allowed** follows `SANDBOX_COMPUTER_EGRESS`.
+- **Public internet only** applies the restricted egress above to this person alone, even
+  under `SANDBOX_COMPUTER_EGRESS=open`. Their computers refuse to start until the host rules
+  are installed.
+- **Blocked** needs no host rules, only Docker Engine 28 or newer and the Compose supervisor.
+  Docker's own internal network drops all outside traffic, and the host has no address on it.
+  The supervisor and the web proxy still reach the computer, so commands and the screen work.
+
+Tools that run on the server, such as web search and connectors, do not use the computer's
+network and are not affected. A limited account cannot start a computer on another provider.
+In a shared Space, bots use the Space owner's computer, which follows the owner's limit. A
+person held to a narrower one cannot start, run or control that computer. They can still use
+bots whose computer is their own.
 
 ### Opening egress
 

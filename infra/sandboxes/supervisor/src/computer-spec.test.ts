@@ -1229,7 +1229,7 @@ describe("graphical computer spec", () => {
     expect(dockerfile).toContain(
       "'export CHROMIUM_FLAGS=\"$CHROMIUM_FLAGS --enable-remote-extensions\"'",
     );
-    expect(dockerfile).toContain("> /etc/chromium.d/extensions ;;");
+    expect(dockerfile).toContain("> /etc/chromium.d/extensions;");
   });
 
   it.skipIf(process.platform === "win32")(

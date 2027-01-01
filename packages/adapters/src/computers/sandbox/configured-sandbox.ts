@@ -26,7 +26,9 @@ import { SandboxProviderAccountError } from "@rakazo/adapter-kit";
 import type { PrismaClient } from "@rakazo/db";
 import { runAsSystem } from "@rakazo/db";
 import { credentialDigest } from "../../secrets/credential-digest.js";
+import { matchesSecretRef } from "../../secrets/secret-changes.js";
 import { cancelComputerRunWork, probeBackgroundWork, providerKeepsHome } from "../computer-idle.js";
+import { ComputerNetworkUnsupportedError } from "../computer-network.js";
 import {
   computerProviderDescriptor,
   computerProviderRegistry,
@@ -240,6 +242,15 @@ export class ConfiguredSandbox implements SandboxProvider {
           error: "Page browser is unavailable on this computer.",
         };
   };
+  readonly setNetwork: NonNullable<SandboxProvider["setNetwork"]> = async (
+    computer,
+    network,
+    context,
+  ) => {
+    // Only the deployment's own Docker host has networks to move a computer between.
+    if (!this.primary.setNetwork) throw new ComputerNetworkUnsupportedError();
+    await this.primary.setNetwork(computer, network, context);
+  };
   readonly configureBrowserEgress: NonNullable<SandboxProvider["configureBrowserEgress"]> = async (
     computer,
     route,
@@ -284,7 +295,7 @@ export class ConfiguredSandbox implements SandboxProvider {
   ) {
     options.onSecretChange?.((ref) => {
       for (const [key, entry] of this.providers)
-        if (entry.ciphertext === ref) this.providers.delete(key);
+        if (matchesSecretRef(ref, entry.ciphertext)) this.providers.delete(key);
       // Evict cached owner settings so a revoked account connection stops immediately.
       this.owners.clear();
     });

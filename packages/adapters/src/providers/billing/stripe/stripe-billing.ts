@@ -21,7 +21,6 @@ import {
 import type { BillingCancellationReason, ByokTier } from "@rakazo/contracts";
 import {
   BILLING_CANCELLATION_REASONS,
-  BYOK_TIERS,
   ByokTierSchema,
   HeldCreditAmountSchema,
   ModelCreditAmountSchema,
@@ -400,7 +399,10 @@ export class StripeBillingProvider implements BillingProvider {
         ? `${BYOK_PRICE_KEY_PREFIX}${period}_${amountCents}`
         : `${BYOK_PRICE_KEY_PREFIX}${tier}_${period}_${amountCents}`,
       amountCents,
-      tier === "standard" ? "FeeJ own-key plan" : `FeeJ own-key plan (${BYOK_TIERS[tier].name})`,
+      tier === "standard"
+        ? "FeeJ own-key plan"
+        : // The tier id, not the deployment's plan name, so a renamed plan keeps its invoice line.
+          `FeeJ own-key plan (${tier.charAt(0).toUpperCase()}${tier.slice(1)})`,
       interval,
     );
   }

@@ -60,6 +60,18 @@ months, or both. Whoever owns an organization with that verified email receives 
 open the app, whether they signed up before or after the grant. A grant can be revoked until it is
 received.
 
+### Daily usage limit
+
+In **Admin → Users → Usage and network limits**, an account administrator can set how many
+model tokens a person may use per day. It counts input, output and cached tokens of every model
+call made for that person, on any connection, across all their bots and Spaces, and resets at
+00:00 Asia/Bangkok. Empty means unlimited, which is the default. No billing setup is needed.
+
+The server counts a call before sending it. A limit can be passed only by the last call that
+started under it. After that, runs stop with a message in Thai and English. A new limit counts
+what was already used that day and applies to runs that start after it is saved. Voice, image
+and video generation are not counted.
+
 ## Set up a team
 
 A team shares one organization. Everyone in it gets their own private space, and shares the spaces
@@ -277,14 +289,17 @@ loopback host. In `NODE_ENV=development`, captured messages are available from
 metadata, never reset tokens. The inbox route is not registered in test, staging, or production.
 
 Rakazo can also send product emails, each with an unsubscribe link: a welcome email after a new
-account first signs in, a referral email when billing referrals are on, and, with billing
-configured, mails after a plan starts (a one-time model credit when no model is connected yet,
-import an agent). This repository holds no wording for them, so each one goes out only when you
-supply its copy, and only with one of the providers above.
+account first signs in, help for an owner who has not started a few days later, a referral email
+when billing referrals are on, and, with billing configured, two for an owner who opened a trial's
+checkout and did not finish, mails after a plan starts (a one-time model credit when no model is
+connected yet, import an agent, a schedule tip, a two-week check-in, a note to an owner who has gone
+quiet) and one after a plan ends. This repository holds no wording for them, so each one goes out
+only when you supply its copy, and only with one of the providers above.
 
-Copy is a folder with one `<email>.json` file per email (`welcome`, `referral`,
-`model-connection`, `model-credit`, `agent-import`). Each file maps an app language (`en`, `de`,
-`pt-BR`, ...) to that email's strings by key:
+Copy is a folder with one `<email>.json` file per email (`welcome`, `referral`, `model-connection`,
+`model-credit`, `agent-import`, `first-job`, `getting-started`, `unfinished-checkout`,
+`checkout-help`, `went-quiet`, `first-schedule`, `two-weeks`, `plan-ended`). Each file maps an app language (`en`, `de`, `pt-BR`, ...) to that
+email's strings by key:
 
 ```json
 {
@@ -359,8 +374,9 @@ Web, Electron and mobile use the same provider redirect URI. Electron completes 
 sandboxed in-app popup sharing the app's session, then returns to the main window. Mobile completes the callback
 on the API, then returns to `rakazo://sign-in` (or `rakazo://account` for linking and reauthentication) through Better Auth's Expo authorization proxy
 and a native auth browser session. The `rakazo` app scheme is trusted by the auth server;
-never register a client secret in the mobile app. Mobile stores the resulting session with
-SecureStore, like password sign-in. Native builds need the Expo WebBrowser module.
+never register a client secret in the mobile app. Any app can register that scheme, so the return
+carries a one-time code rather than the session; the app redeems it with a verifier only it holds.
+Mobile stores the resulting session with SecureStore, like password sign-in. Native builds need the Expo WebBrowser module.
 
 Provider emails are verified when `email_verified` is the boolean `true` or the string `true`
 in any capitalization. Any other value, including `false` and a missing claim, stays unverified

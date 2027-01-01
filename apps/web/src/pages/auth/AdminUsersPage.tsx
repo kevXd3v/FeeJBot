@@ -23,6 +23,7 @@ import { WindowChrome } from "../../components/WindowChrome";
 import { useSpaceQueries } from "../../lib/query/query";
 import { SpaceRpcProvider } from "../../lib/query/space-rpc";
 import { errorDetails } from "../../lib/query/user-error";
+import { AdminUserLimitsDialog } from "./AdminUserLimitsDialog";
 import type { UserOperation } from "./admin-user-operation";
 import { AdminUserOperationDialog } from "./admin-user-operation";
 
@@ -78,6 +79,7 @@ function AdminUsersPanel() {
   const [search, setSearch] = useState("");
   const [cursors, setCursors] = useState<string[]>([]);
   const [operation, setOperation] = useState<UserOperation | null>(null);
+  const [limited, setLimited] = useState<AdminUser | null>(null);
   const users = useQuery(
     queries.adminUsers.list.queryOptions({
       input: { search, status: "all", after: cursors.at(-1) },
@@ -147,6 +149,7 @@ function AdminUsersPanel() {
                 user={user}
                 passwordAuth={users.data.passwordAuth}
                 onAction={setOperation}
+                onLimits={() => setLimited(user)}
               />
             </li>
           ))}
@@ -175,6 +178,7 @@ function AdminUsersPanel() {
       {operation ? (
         <AdminUserOperationDialog operation={operation} onClose={() => setOperation(null)} />
       ) : null}
+      {limited ? <AdminUserLimitsDialog user={limited} onClose={() => setLimited(null)} /> : null}
     </>
   );
 }
@@ -191,6 +195,20 @@ function UserStatus({ user }: { user: AdminUser }) {
           <Trans>Active</Trans>
         </Badge>
       )}
+      {user.limits.dailyTokenLimit !== null ? (
+        <Badge variant="outline">
+          <Trans>Daily limit</Trans>
+        </Badge>
+      ) : null}
+      {user.limits.computerNetwork === "offline" ? (
+        <Badge variant="outline">
+          <Trans>No internet</Trans>
+        </Badge>
+      ) : user.limits.computerNetwork === "isolated" ? (
+        <Badge variant="outline">
+          <Trans>Public internet only</Trans>
+        </Badge>
+      ) : null}
       {user.managedBy === "deployment" ? (
         <Badge variant="outline">
           <Trans>Protected admin</Trans>
@@ -208,14 +226,17 @@ function UserMenu({
   user,
   passwordAuth,
   onAction,
+  onLimits,
 }: {
   user: AdminUser;
   passwordAuth: boolean;
   onAction: (operation: UserOperation) => void;
+  onLimits: () => void;
 }) {
   const { t } = useLingui();
   const email = user.email;
-  if (user.managedBy === "deployment" || user.managedBy === "directory") return null;
+  // Deployment and directory accounts are managed elsewhere, but limits apply to anyone.
+  const managedHere = user.managedBy !== "deployment" && user.managedBy !== "directory";
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -225,7 +246,10 @@ function UserMenu({
         <Ellipsis />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        {user.deactivatedAt ? (
+        <DropdownMenuItem onClick={onLimits}>
+          <Trans>Usage and network limits</Trans>
+        </DropdownMenuItem>
+        {!managedHere ? null : user.deactivatedAt ? (
           <>
             <DropdownMenuItem onClick={() => onAction({ kind: "reactivate", user })}>
               <Trans>Reactivate</Trans>

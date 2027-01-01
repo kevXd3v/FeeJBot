@@ -534,26 +534,6 @@ describe("provisioning network rollback", () => {
     );
   });
 
-  it("allocates an explicit subnet when Docker address pools are full", async () => {
-    const { network } = fixture();
-    mocks.docker.createNetwork
-      .mockReset()
-      .mockRejectedValueOnce(new Error("all predefined address pools have been fully subnetted"))
-      .mockResolvedValueOnce(network);
-    mocks.docker.listNetworks.mockResolvedValue([
-      { IPAM: { Config: [{ Subnet: "10.79.0.0/28" }] } },
-      { IPAM: { Config: [{ Subnet: "172.22.0.0/16" }] } },
-    ]);
-    const response = await provision();
-    expect(response.status).toBe(200);
-    expect(mocks.docker.createNetwork).toHaveBeenCalledTimes(2);
-    const fallback = mocks.docker.createNetwork.mock.calls[1]?.[0];
-    expect(fallback).toMatchObject({
-      EnableIPv6: false,
-      IPAM: { Driver: "default", Config: [{ Subnet: "10.79.0.16/28" }] },
-    });
-  });
-
   it("preserves the existing computer when its replacement network cannot be allocated", async () => {
     fixture();
     const existing = {

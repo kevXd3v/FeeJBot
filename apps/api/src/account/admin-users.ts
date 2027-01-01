@@ -1,22 +1,28 @@
 import { randomUUID } from "node:crypto";
+import { moveUserComputers } from "@rakazo/adapters";
 import { OPERATOR_RESET_STORAGE_PREFIX, operatorPasswordLink } from "@rakazo/auth";
-import type { AdminUser, AdminUserSetupLink } from "@rakazo/contracts";
+import type { AdminUser, AdminUserSetupLink, ComputerNetwork } from "@rakazo/contracts";
 import { ClientError, isMessagingEmail } from "@rakazo/core";
 import type { Prisma } from "@rakazo/db";
 import {
   bootstrapUserSpace,
   isUniqueViolation,
   LeaseHeldError,
+  listUserRestrictions,
   OwnedOrganizationHasMembersError,
   recordSecurityEvent,
   runAsSystem,
   SpaceDeletionInProgressError,
+  saveUserRestrictions,
   withLease,
 } from "@rakazo/db";
 import type { RouterDeps } from "../router.js";
 import { setAccountActive } from "./account-status.js";
 
-type AdminUsersDeps = Pick<RouterDeps, "auth" | "prisma" | "accountAdministration" | "env">;
+type AdminUsersDeps = Pick<
+  RouterDeps,
+  "auth" | "prisma" | "accountAdministration" | "env" | "sandbox"
+>;
 
 const PAGE_SIZE = 50;
 const USER_FIELDS = {
@@ -66,6 +72,10 @@ export async function listAdminUsers(
       take: PAGE_SIZE + 1,
     }),
   );
+  const limits = await listUserRestrictions(
+    deps.prisma,
+    rows.map((row) => row.id),
+  );
   return {
     users: rows.slice(0, PAGE_SIZE).map(
       (row): AdminUser => ({
@@ -75,6 +85,7 @@ export async function listAdminUsers(
         emailVerified: row.emailVerified,
         deactivatedAt: row.deactivatedAt?.toISOString() ?? null,
         managedBy: managedBy(deps, row),
+        limits: limits(row.id),
       }),
     ),
     next: rows.length > PAGE_SIZE ? (rows[PAGE_SIZE - 1]?.id ?? null) : null,
@@ -227,6 +238,29 @@ export function setAdminUserActive(
       throw new ClientError("CONFLICT", "Manage this account in its identity provider");
     return { ok: true as const };
   });
+}
+
+/** Limits apply to every account, administrators' own included: none of them removes access. */
+export async function setAdminUserLimits(
+  deps: AdminUsersDeps,
+  actorId: string,
+  input: { userId: string; dailyTokenLimit: number | null; computerNetwork: ComputerNetwork },
+) {
+  const { userId, ...limits } = input;
+  const target = await deps.prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true },
+  });
+  if (!target) throw new ClientError("NOT_FOUND", "Account not found");
+  const previous = await saveUserRestrictions(deps.prisma, userId, limits);
+  await recordSecurityEvent({
+    type: "deployment.settings.changed",
+    userId: actorId,
+    metadata: { targetUserId: userId, by: "account_administrator", changed: "limits", ...limits },
+  });
+  // Saving a block again retries the computers it could not reach before.
+  const moves = previous !== "open" || limits.computerNetwork !== "open";
+  return { pending: moves ? await moveUserComputers(deps, userId, limits.computerNetwork) : 0 };
 }
 
 export function removeAdminUser(

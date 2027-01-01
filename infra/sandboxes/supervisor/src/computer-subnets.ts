@@ -1,4 +1,5 @@
 import { isIPv4 } from "node:net";
+import type Docker from "dockerode";
 
 // Docker hands each network a /16 or /20 from about 31 default pools shared by the whole host.
 // When those run out, computer networks take a /26 each (62 addresses: the computer and its
@@ -50,4 +51,15 @@ export function freeComputerSubnet(range: Ipv4Range, usedSubnets: string[]) {
   return start + size - 1 <= range.end
     ? `${formatIpv4(start)}/${COMPUTER_SUBNET_PREFIX}`
     : undefined;
+}
+
+/** A free /26 on this Docker host, for a network its default pools have no room for. */
+export async function nextComputerSubnet(docker: Docker, range = resolveComputerSubnets()) {
+  const networks = await docker.listNetworks();
+  return freeComputerSubnet(
+    range,
+    networks.flatMap(
+      (network) => network.IPAM?.Config?.flatMap((config) => config.Subnet ?? []) ?? [],
+    ),
+  );
 }

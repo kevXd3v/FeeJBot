@@ -140,6 +140,7 @@ describe.skipIf(!databaseUrl)("private web account administration", () => {
         emailVerified: true,
         deactivatedAt: null,
         managedBy: "deployment",
+        limits: { dailyTokenLimit: null, computerNetwork: "open", tokensToday: 0 },
       },
     ]);
   });
@@ -237,6 +238,38 @@ describe.skipIf(!databaseUrl)("private web account administration", () => {
       200,
     );
     await signIn(user.email);
+  });
+
+  it("lets only an account administrator limit a member, and blocks a running computer", async () => {
+    const member = await provision("limited");
+    const limits = { dailyTokenLimit: 5_000, computerNetwork: "offline" };
+    const input = { userId: member.id, ...limits };
+    expect((await rpc("setLimits", input, outsiderCookie)).status).toBe(403);
+    expect((await rpc("setLimits", { ...input, userId: "missing" }, ownerCookie)).status).toBe(404);
+    const save = async () => {
+      const response = await rpc("setLimits", input, ownerCookie);
+      expect(response.status).toBe(200);
+      return ((await response.json()) as { json: RpcOutput<"adminUsers/setLimits"> }).json;
+    };
+    expect(await save()).toEqual({ pending: 0 });
+    const list = await rpc("list", { status: "all", search: member.email }, ownerCookie);
+    const { json } = (await list.json()) as { json: RpcOutput<"adminUsers/list"> };
+    expect(json.users[0]?.limits).toEqual({ ...limits, tokensToday: 0 });
+
+    // This deployment's provider cannot limit a network, so a running computer is reported.
+    const { spaceId } = await db.spaceMember.findFirstOrThrow({ where: { userId: member.id } });
+    await db.computer.create({
+      data: {
+        spaceId,
+        userId: member.id,
+        scopeKey: `limited-${stamp}`,
+        homeKey: `limited-${stamp}`,
+        kind: "fake",
+        providerRef: "fake",
+        state: "running",
+      },
+    });
+    expect(await save()).toEqual({ pending: 1 });
   });
 
   it("requires deactivation and the matching email for permanent deletion", async () => {

@@ -1,8 +1,19 @@
 import path from "node:path";
 import type Docker from "dockerode";
+import type { Context } from "hono";
 import { COMPUTER_IMAGE } from "./computer-spec.js";
 import { dataDir, docker } from "./context.js";
 import { isManagedComputer } from "./supervisor-logic.js";
+
+/** The bot, Space, and screen a request acts for, as the API sends them. */
+export function identityHeaders(c: Context) {
+  return {
+    botId: c.req.header("x-rakazo-bot-id"),
+    spaceId: c.req.header("x-rakazo-space-id"),
+    screenId: c.req.header("x-rakazo-screen-id"),
+    screenLeaseId: c.req.header("x-rakazo-screen-lease-id"),
+  };
+}
 
 export async function findBotContainer(botId: string, spaceId: string) {
   const listed = await docker.listContainers({

@@ -21,6 +21,7 @@ import {
 import { isDatabaseUnavailable, retryWhileDatabaseUnavailable } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { sanitizedError } from "@rakazo/logging/monitoring";
+import { ComputerNetworkLimitError } from "../../computers/computer-network.js";
 import { returnBotMessageOutcome } from "../../messaging/bot-messages.js";
 import {
   backOffRoutineAfterAccountError,
@@ -121,6 +122,7 @@ export async function failRun(
     ].find(
       (cause) =>
         cause instanceof BrowserEgressUnavailableError ||
+        cause instanceof ComputerNetworkLimitError ||
         cause instanceof SandboxRateLimitError ||
         cause instanceof SandboxAllowanceUsedError ||
         cause instanceof SandboxProviderAccountError,
@@ -129,7 +131,9 @@ export async function failRun(
       throw new RunComputerFailedError(computerError);
     error = refusal ?? computerError;
     if (refusal && refusal !== computerError) startFailure = computerError;
-    computerFailed = !(error instanceof BrowserEgressUnavailableError);
+    computerFailed = !(
+      error instanceof BrowserEgressUnavailableError || error instanceof ComputerNetworkLimitError
+    );
   }
   const message = redactSecrets(
     computerFailed ? computerRunError(error) : userRunError(error),
@@ -200,6 +204,7 @@ export async function failRun(
   if (
     (error instanceof SandboxProviderAccountError ? error.ownAccount : computerFailed) ||
     (error instanceof BrowserEgressUnavailableError && error.cause === undefined) ||
+    error instanceof ComputerNetworkLimitError ||
     error instanceof TransientModelError ||
     error instanceof ModelAccountError ||
     error instanceof ModelOutputError ||
@@ -241,7 +246,7 @@ export async function failRun(
       { id: bot.id, name: bot.name },
       `Could not complete the delegated request: ${message}`,
       "status",
-      { forceUnread: true, failed: true },
+      { failed: true },
     ).catch((returnError) => getLogger().error("bot message failure return", returnError));
   }
   if (run.trigger === BACKGROUND_HELPER_TRIGGER) {

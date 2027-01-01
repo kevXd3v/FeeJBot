@@ -2,6 +2,8 @@ import { createInterface } from "node:readline";
 import { abortableDelay, retry, retryDelayMs } from "@rakazo/core";
 import { getLogger } from "@rakazo/logging";
 import type Docker from "dockerode";
+import type { ComputerEgressMode, ComputerNetwork } from "./computer-egress.js";
+import { networkEnforces } from "./computer-egress.js";
 import {
   ADDRESS_POOL_EXHAUSTED_MESSAGE,
   COMPUTER_NETWORK_PREFIX,
@@ -17,16 +19,17 @@ import {
   legacyNetworkOwnedSolelyBy,
   screenPeerNetworkConnectOptions,
 } from "./computer-spec.js";
-import { freeComputerSubnet } from "./computer-subnets.js";
+import { nextComputerSubnet } from "./computer-subnets.js";
 import {
   computerSubnets,
   dataDir,
   docker,
+  ensureComputerImage,
   inspectSupervisorContainer,
   screenNetworkMode,
   supervisorInfo,
 } from "./context.js";
-import { computerEgressMode } from "./egress.js";
+import { computerEgressMode, ensureComputerEgress, ensureIsolatedEgress } from "./egress.js";
 import { withBotLifecycleLock } from "./locks.js";
 import { withKeyedLock } from "./supervisor-logic.js";
 
@@ -305,8 +308,9 @@ export async function reconnectBotComputer(
   botId: string,
   owner: string,
   staleEndpoint: boolean,
+  egress: ComputerEgressMode = computerEgressMode,
 ) {
-  await ensureBotNetwork(botId, owner);
+  await ensureBotNetwork(botId, owner, egress);
   const network = docker.getNetwork(computerNetworkNameFor(botId));
   if (staleEndpoint) {
     // Anything but already gone fails the provision: a stale endpoint left in
@@ -405,16 +409,83 @@ export async function reclaimComputerNetwork(container: Docker.Container, botId:
   await removeUnusedComputerNetwork(name, computer.Id);
 }
 
-export async function ensureBotNetwork(botId: string, owner: string) {
+export function botNetworkEnforces(
+  info: Docker.NetworkInspectInfo,
+  botId: string,
+  egress: ComputerEgressMode,
+) {
+  return networkEnforces(info, egress, computerBridgeNameFor(botId));
+}
+
+/** The egress one computer gets, once what enforces it is in place; throws when it is not. */
+export async function computerEgressModeFor(
+  network: ComputerNetwork = "open",
+): Promise<ComputerEgressMode> {
+  if (network === "offline") {
+    // Any other supervisor reaches its computers through the host, which an offline one cannot.
+    if (screenNetworkMode !== "isolated")
+      throw new Error("Blocking a computer's network requires SANDBOX_SCREEN_NETWORK=isolated");
+    await ensureComputerImage();
+    return "offline";
+  }
+  if (network === "isolated") {
+    if (screenNetworkMode === "internal")
+      throw new Error("Isolating a computer's network requires a network per computer");
+    await ensureIsolatedEgress();
+    return "restricted";
+  }
+  await ensureComputerEgress();
+  return computerEgressMode;
+}
+
+/**
+ * Put an existing computer on a network that enforces `egress` without stopping it: what runs on
+ * it goes on, and its open connections drop. A failure leaves it without a network or stopped,
+ * never on the wider one.
+ */
+export async function moveBotComputer(
+  container: Docker.Container,
+  botId: string,
+  owner: string,
+  egress: ComputerEgressMode,
+) {
+  if (screenNetworkMode === "internal") return;
+  const name = computerNetworkNameFor(botId);
+  const current = await inspectNetworkIfPresent(name);
+  const { State, NetworkSettings } = await container.inspect();
+  // A stopped computer joins its network when it starts.
+  if (!current && !State.Running) return;
+  const fits = Boolean(current && botNetworkEnforces(current, botId, egress));
+  if (fits && (!State.Running || NetworkSettings.Networks?.[name])) return;
+  if (!State.Running)
+    await docker
+      .getNetwork(name)
+      .disconnect({ Container: container.id, Force: true })
+      .catch(ignoreNotConnected);
+  await ensureBotNetwork(botId, owner, egress);
+  if (!State.Running) return;
+  await docker
+    .getNetwork(name)
+    .connect({ Container: container.id })
+    .catch((error) => {
+      if (!/already exists|already connected/i.test(String(error))) throw error;
+    });
+}
+
+export async function ensureBotNetwork(
+  botId: string,
+  owner: string,
+  egress: ComputerEgressMode = computerEgressMode,
+) {
   const ensure = (ipv6: boolean) =>
     createComputerNetwork((subnet) =>
-      computerNetworkCreateOptions(botId, owner, computerEgressMode, ipv6, subnet),
+      computerNetworkCreateOptions(botId, owner, egress, ipv6, subnet),
     ).catch(async (error) => {
       // Existing networks and concurrent provision requests are both safe.
       if (!/already exists/i.test(String(error))) throw error;
-      if (computerEgressMode === "restricted") {
-        await rekeyRestrictedBotNetwork(computerNetworkNameFor(botId), botId, owner);
-      }
+      const name = computerNetworkNameFor(botId);
+      if (egress === "open" && !(await inspectNetworkIfPresent(name))?.Internal) return;
+      await rekeyBotNetwork(name, botId, owner, egress, ipv6);
     });
   return ensure(true).catch(async (error) => {
     // A daemon that cannot create the dual-stack network (Docker 26, Docker-in-Docker
@@ -454,11 +525,7 @@ async function createComputerNetwork(options: (subnet?: string) => Docker.Networ
     // and the next try picks again.
     return retry(
       async () => {
-        const networks = await docker.listNetworks();
-        const used = networks.flatMap(
-          (network) => network.IPAM?.Config?.flatMap((config) => config.Subnet ?? []) ?? [],
-        );
-        const subnet = freeComputerSubnet(computerSubnets, used);
+        const subnet = await nextComputerSubnet(docker, computerSubnets);
         if (!subnet) throw new Error(ADDRESS_POOL_EXHAUSTED_MESSAGE);
         return docker.createNetwork(options(subnet));
       },
@@ -467,22 +534,27 @@ async function createComputerNetwork(options: (subnet?: string) => Docker.Networ
   });
 }
 
-// A network created before SANDBOX_COMPUTER_EGRESS=restricted has a generic br-*
-// bridge the host ruleset does not match. Recreate it with the named bridge: the
-// callers attach the computer afterwards (the create path replaces it, a resume
-// reconnects it), and supervisor/web screen peers rejoin lazily via
-// connectComposeScreenPeers.
-async function rekeyRestrictedBotNetwork(name: string, botId: string, owner: string) {
-  const expectedBridge = computerBridgeNameFor(botId);
+// A network created under another egress mode does not enforce this one: before
+// SANDBOX_COMPUTER_EGRESS=restricted it has a generic br-* bridge the host ruleset does not
+// match, and an offline one is internal. Recreate it: the callers attach the computer
+// afterwards (the create path replaces it, a resume or a move reconnects it), and
+// supervisor/web screen peers rejoin lazily via connectComposeScreenPeers.
+async function rekeyBotNetwork(
+  name: string,
+  botId: string,
+  owner: string,
+  egress: ComputerEgressMode,
+  ipv6: boolean,
+) {
   const inspect = () =>
     docker
       .getNetwork(name)
       .inspect()
       .catch(() => undefined);
-  const hasNamedBridge = (info: Docker.NetworkInspectInfo | undefined) =>
-    info?.Options?.["com.docker.network.bridge.name"] === expectedBridge;
+  const fits = (info: Docker.NetworkInspectInfo | undefined) =>
+    info !== undefined && botNetworkEnforces(info, botId, egress);
   const info = await inspect();
-  if (info && !hasNamedBridge(info)) {
+  if (info && !fits(info)) {
     const network = docker.getNetwork(name);
     const containerIds = Object.keys(info.Containers ?? {});
     for (const containerId of containerIds) {
@@ -492,24 +564,22 @@ async function rekeyRestrictedBotNetwork(name: string, botId: string, owner: str
       () => true,
       () => false,
     );
-    // Fail closed. This bridge is outside the host ruleset, so reconnecting
-    // would restore access to the host, private networks, and metadata.
-    // Stop this bot's containers in case disconnect left one running there.
     if (!removed) {
-      await stopBotContainers(containerIds, botId);
+      // Fail closed. This network allows more than the computer may have, so reconnecting
+      // would restore access to the host, private networks, and metadata.
+      // Stop this bot's containers in case disconnect left one running there.
+      if (egress !== "open") await stopBotContainers(containerIds, botId);
       throw new Error(`cannot restrict egress: failed to replace unrestricted network ${name}`);
     }
   }
-  if (!info || !hasNamedBridge(info)) {
-    // Restricted networks are IPv4-only (see computerNetworkCreateOptions), so
-    // no IPv6 fallback is needed here.
+  if (!fits(info)) {
     await createComputerNetwork((subnet) =>
-      computerNetworkCreateOptions(botId, owner, "restricted", false, subnet),
+      computerNetworkCreateOptions(botId, owner, egress, ipv6, subnet),
     ).catch((error) => {
       if (!/already exists/i.test(String(error))) throw error;
     });
   }
-  if (!hasNamedBridge(await inspect())) {
+  if (!fits(await inspect())) {
     throw new Error(`cannot restrict egress: network ${name} is missing the named bridge`);
   }
 }

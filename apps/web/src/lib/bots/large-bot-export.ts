@@ -5,7 +5,7 @@ import { GrokBotExportError, withAbort } from "@rakazo/core";
 /** What one export file may hold on this device unless the server allows administrators more. */
 export const DEFAULT_RAKAZO_EXPORT_MAX_BYTES = 64 * 1024 * 1024;
 
-export type ParsedBotExport = { id: string; exported: RakazoBotImport };
+type ParsedBotExport = { id: string; exported: RakazoBotImport };
 type BotExportReply = { result: ParsedBotExport } | { error: GrokBotExportErrorCode | null };
 
 /** Parses a large export off the page, so only what the import uses reaches the UI thread. */

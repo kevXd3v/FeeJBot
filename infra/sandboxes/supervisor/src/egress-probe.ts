@@ -1,5 +1,7 @@
 import { isIPv4 } from "node:net";
 import type Docker from "dockerode";
+import { isAddressPoolExhausted } from "./computer-spec.js";
+import { nextComputerSubnet } from "./computer-subnets.js";
 
 /**
  * Restricted egress is enforced by host firewall rules the supervisor cannot see
@@ -98,13 +100,21 @@ function isAlreadyExists(error: unknown) {
 
 /** Throws unless host and metadata traffic is blocked and any configured DNS server answers. */
 export async function verifyRestrictedEgress(docker: Docker, image: string, dns?: string[]) {
+  const options: Docker.NetworkCreateOptions = {
+    Name: EGRESS_PROBE_NETWORK,
+    Driver: "bridge",
+    CheckDuplicate: true,
+    Labels: { "rakazo.egressProbe": "true" },
+    Options: { "com.docker.network.bridge.name": EGRESS_PROBE_BRIDGE },
+  };
   await docker
-    .createNetwork({
-      Name: EGRESS_PROBE_NETWORK,
-      Driver: "bridge",
-      CheckDuplicate: true,
-      Labels: { "rakazo.egressProbe": "true" },
-      Options: { "com.docker.network.bridge.name": EGRESS_PROBE_BRIDGE },
+    .createNetwork(options)
+    .catch(async (error) => {
+      // A host with many Compose projects has no default pool left. Without a probe network no
+      // computer would start, so take a subnet the way computer networks do.
+      const subnet = isAddressPoolExhausted(error) ? await nextComputerSubnet(docker) : undefined;
+      if (!subnet) throw error;
+      return docker.createNetwork({ ...options, IPAM: { Config: [{ Subnet: subnet }] } });
     })
     .catch((error) => {
       if (!isAlreadyExists(error)) throw error;
